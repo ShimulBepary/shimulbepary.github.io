@@ -44,15 +44,15 @@ export function square(m, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) { const dx1 
 const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]], size = (c) => { let a = 0; c.forEach(([x, y], i) => { const [p, q] = c[(i + 1) % 4]; a += x * q - p * y; }); return Math.sqrt(max(1e-5, Math.abs(a) / 2)); };
 /** The corners of a door on the way to the corners of the picture. As fast as if the camera flew: every moment it grows by the same share. */
 const grown = (c, k) => { const s = size(c), g = (s ** ((1 - k) ** 1.9) - s) / (1 - s + 1e-6); return c.map(([x, y], i) => [x + (FULL[i][0] - x) * g, y + (FULL[i][1] - y) * g]); };
-/** u: the uniforms of the last pass. drift: where the corners of the kept picture would be by now, had its camera gone on. cut: what cutAt or dealt say, and for a door: corners (on the picture, 0 to 1), for a letter also map, cell, edge, heart. lid: how far the eyes are shut. board: boardAt. */
+/** u: the uniforms of the last pass. drift: where the corners of the kept picture would be by now, had its camera gone on. cut: what cutAt or dealt say, and for a door: corners (on the picture, 0 to 1), for a letter also map, cell, wide (where the next width of the font is, and how much of it), edge, heart. lid: how far the eyes are shut. board: boardAt. */
 export function put(u, cut, lid = 0, board = 0, drift = null) {
   if (drift) square(u.drift_.value, drift).invert(); else u.drift_.value.identity();
-  if (cut?.kind === DIVE || cut?.kind === SCREEN) { const D = cut.at; if (!D) cut = { ...cut, kind: CARRY }; else { square(u.back_.value, D.corners); if (cut.kind === SCREEN) { square(u.door_.value, grown(D.corners, cut.go[2])).invert(); square(u.was_.value, grown(D.corners, cut.go[3])).invert(); } else { u.door_.value.copy(u.back_.value).invert(); u.letters_.value = D.map; u.cell_.value.set(...D.cell); u.heart_.value.set(...D.heart, D.edge); } } }
+  if (cut?.kind === DIVE || cut?.kind === SCREEN) { const D = cut.at; if (!D) cut = { ...cut, kind: CARRY }; else { square(u.back_.value, D.corners); if (cut.kind === SCREEN) { square(u.door_.value, grown(D.corners, cut.go[2])).invert(); square(u.was_.value, grown(D.corners, cut.go[3])).invert(); } else { u.door_.value.copy(u.back_.value).invert(); u.letters_.value = D.map; u.cell_.value.set(...D.cell); u.wide2_.value.set(...(D.wide ?? [0, 0])); u.heart_.value.set(...D.heart, D.edge); } } }
   if (cut) { u.turn_.value.set(...cut.go); u.kind_.value = cut.kind; } else u.turn_.value.z = -1; u.lid_.value = lid; u.board_.value = board;
 }
 /** The uniforms this needs, for light.js. */
-export const doors = ({ Matrix3, Vector3, Vector4 }) => ({ letters_: { value: null }, cell_: { value: new Vector4(0, 0, 1, 1) }, heart_: { value: new Vector3(0.5, 0.5, 0.5) }, door_: { value: new Matrix3() }, was_: { value: new Matrix3() }, back_: { value: new Matrix3() }, drift_: { value: new Matrix3() }, kind_: { value: 0 }, board_: { value: 0 } });
-export const TURNS = `uniform sampler2D old, letters_; uniform vec4 turn_, cell_; uniform float lid_, kind_, board_; uniform mat3 door_, was_, back_, drift_; uniform vec3 heart_;
+export const doors = ({ Matrix3, Vector2, Vector3, Vector4 }) => ({ wide2_: { value: new Vector2() }, letters_: { value: null }, cell_: { value: new Vector4(0, 0, 1, 1) }, heart_: { value: new Vector3(0.5, 0.5, 0.5) }, door_: { value: new Matrix3() }, was_: { value: new Matrix3() }, back_: { value: new Matrix3() }, drift_: { value: new Matrix3() }, kind_: { value: 0 }, board_: { value: 0 } });
+export const TURNS = `uniform sampler2D old, letters_; uniform vec4 turn_, cell_; uniform float lid_, kind_, board_; uniform mat3 door_, was_, back_, drift_; uniform vec3 heart_; uniform vec2 wide2_;
   vec2 mirror_(vec2 p) { return 1. - abs(1. - mod(p, 2.)); }
   vec2 thr_(mat3 m, vec2 p) { vec3 q = m * vec3(p, 1.); return q.xy / (abs(q.z) < 1e-5 ? 1e-5 : q.z); }
   /* the kept picture; its camera goes on as it was going, so nothing on the screen ever stops */
@@ -60,7 +60,7 @@ export const TURNS = `uniform sampler2D old, letters_; uniform vec4 turn_, cell_
   float in_(vec2 q) { vec2 s = step(vec2(0.), q) * step(q, vec2(1.)); return s.x * s.y; }
   float step3_(float a, float b, float x) { return smoothstep(a, b, x); }
   /* into a letter (letters_, cell_): it comes at us, the next picture stands inside it, and it has thick walls when we pass */
-  float letter_(vec2 q) { return in_(q) > .5 ? texture2D(letters_, cell_.xy + q * cell_.zw).r - heart_.z : -.5; }
+  float letter_(vec2 q) { return in_(q) > .5 ? mix(texture2D(letters_, cell_.xy + q * cell_.zw).r, texture2D(letters_, cell_.xy + q * cell_.zw + vec2(0., wide2_.x)).r, wide2_.y) - heart_.z : -.5; }
   vec3 dive_(vec2 v, float k) { float s = exp(-mix(9.6, 7.2, step3_(.3, .9, length(thr_(back_, vec2(.5, 1.)) - thr_(back_, vec2(.5, 0.))))) * k); /* a small opening needs more speed to be open on the drum */ vec2 c = thr_(back_, heart_.xy), at = mix(c, vec2(.5), step3_(0., .45, k)), p = c + (v - at) * s, d = c + (v - mix(at, vec2(.5), .5)) * s * 1.22; float w = .015 + .10 * s, end = step3_(.60, .76, k), m = max(step3_(-w, w, letter_(thr_(door_, p))), end), deep = max(step3_(-w, w, letter_(thr_(door_, d))), end);
     vec3 in3 = texture2D(a, mirror_(.5 + (v - .5) * mix(.70, 1., k))).rgb, wall = mix(vec3(.98, .94, .86), vec3(.42, .36, .30), step3_(.1, .7, k)); return mix(texture2D(old, mirror_(p)).rgb, mix(wall, in3, deep * step3_(.04, .22, k)), m); }
   /* into a screen or a frame: its corners become the corners of the picture. j: where between the two moments of the shutter */

@@ -23,5 +23,5 @@ export const POSE = { spin: 0.42, tilt: 0.36 }, SCRAMBLE = [[1, 1, 1], [0, 1, -1
 /** A note for as long as this tab is open. Some browsers forbid even that; then nothing is remembered. */
 export const kept = (k, v) => { try { if (v !== undefined) sessionStorage[k] = v; return sessionStorage[k]; } catch { return undefined; } };
 /** The room is built in small pieces. Between two of them the page can answer; while the visitor plays with the cube the work rests, though never longer than `most` in all. */
-export const pause = { held: false, most: 6000 }; let since = 0;
-export const breathe = async () => { if (performance.now() - since > 14) await new Promise((go) => setTimeout(go)); while (pause.held && pause.most > 0) { await new Promise((go) => setTimeout(go, 40)); pause.most -= 40; } since = performance.now(); };
+export const pause = { held: false, most: 6000, /** The room is open and moves: then only a small piece of work between two pictures. */ gentle: false }; let since = 0;
+export const breathe = async () => { if (performance.now() - since > (pause.gentle ? 5 : 14)) await new Promise((go) => { if (!pause.gentle) { setTimeout(go); return; } const late = setTimeout(go, 120); requestAnimationFrame(() => { clearTimeout(late); setTimeout(go); }); }); while (pause.held && pause.most > 0) { await new Promise((go) => setTimeout(go, 40)); pause.most -= 40; } since = performance.now(); };

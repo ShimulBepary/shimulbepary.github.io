@@ -1,10 +1,10 @@
 // Polite complaints: whoever does the same thing again and again gets a friendly remark from Shimul. For a new one, add a line.
 /** kind: [how often, within how many seconds, what the label on the thing says, ...the remarks, one after the other] */
 export const ROASTS = {
-  cat: [3, 16, 'kitten: patient', 'Gently, please. The kitten is small and has a very good memory.'],
-  cry: [1, 1, 'kitten: crying', 'One moment, little one. On my way.', 'Again? Hold on, I am coming.'],
-  hurt: [1, 1, 'kitten: rescued', 'This one is with me. You are welcome to say hello, slowly, with one hand.', 'I admire the enthusiasm. The kitten would like about half of it.', 'It runs on naps, not on clicks. One soft stroke is plenty.'],
-  guard: [1, 1, 'kitten: resting', 'Give it a minute. Then try again, gently.', 'The kitten has asked me to handle its messages.', "Let's both pretend that was an accident.", 'Soon. It is still thinking about you.'],
+  cat: [3, 16, 'kitty: patient', 'Gently, please. The kitty is small and has a very good memory.'],
+  cry: [1, 1, 'kitty: crying', 'One moment, little one. On my way.', 'Again? Hold on, I am coming.'],
+  hurt: [1, 1, 'kitty: rescued', 'This one is with me. You are welcome to say hello, slowly, with one hand.', 'I admire the enthusiasm. The kitty would like about half of it.', 'It runs on naps, not on clicks. One soft stroke is plenty.'],
+  guard: [1, 1, 'kitty: resting', 'Give it a minute. Then try again, gently.', 'The kitty has asked me to handle its messages.', "Let's both pretend that was an accident.", 'Soon. It is still thinking about you.'],
   me: [4, 9, 'patience: low', 'Yes, I felt that one too.', "I'm real enough. You can stop checking.", 'You must be wonderful with lift buttons.'],
   throw: [2, 25, 'aim: excellent', 'Good arm. Wrong target.', 'I felt that. The thought behind it, too.'],
   mess: [5, 22, 'room: rearranged', 'Please, make yourself at home. Maybe a little less than that.', "I had a place for everything. You've found better ones.", 'There is a Tidy up button. I only mention it.'],

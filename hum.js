@@ -37,7 +37,7 @@ export function Hum(make = () => new (window.AudioContext || window.webkitAudioC
   const fill = (until) => { if (zero === null) return; next = Math.max(next, Math.ceil((now() - zero) / BEAT.slot)); while (slotAt(next) < until) score(next++); if (later.length > 160) later = later.filter(([t]) => t > now()); if (warm < 1) { warm = Math.min(1, warm + 0.02); pad.frequency.setTargetAtTime(500 + 2600 * warm, now(), 0.3); } };
   const build = () => { if (ctx) return true; try { ctx = make(); } catch { return false; }
     noise = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const long = Math.floor(1.9 * ctx.sampleRate), ir = ctx.createBuffer(2, long, ctx.sampleRate), hall = ctx.createConvolver(), wet = ctx.createGain(), press = ctx.createDynamicsCompressor(); for (let c = 0; c < 2; c++) { const r = ir.getChannelData(c); for (let i = 0; i < long; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / long) ** 4; } hall.buffer = ir; wet.gain.value = 0.30;
+    const long = Math.floor(1.9 * ctx.sampleRate), ir = ctx.createBuffer(2, long, ctx.sampleRate), hall = ctx.createConvolver(), wet = ctx.createGain(), press = ctx.createDynamicsCompressor(); for (let c = 0; c < 2; c++) { const r = ir.getChannelData(c); for (let i = 0; i < long; i++) { const q = 1 - i / long, q2 = q * q; r[i] = d[(i + c * 7919) % d.length] * q2 * q2; } } hall.buffer = ir; wet.gain.value = 0.30;
     out = ctx.createGain(); out.gain.value = 0.0001; press.threshold.value = -16; press.ratio.value = 4; press.attack.value = 0.004; press.release.value = 0.16; out.connect(press).connect(ctx.destination); dry = ctx.createGain(); dry.connect(out); dry.connect(hall).connect(wet).connect(out);
     // the echo of the plucks: three sixteenths later, softer every time
     echo = ctx.createGain(); const back = ctx.createDelay(1), again = ctx.createGain(), dull = ctx.createBiquadFilter(); back.delayTime.value = 3 * BEAT.slot; again.gain.value = 0.36; dull.type = 'lowpass'; dull.frequency.value = 2600; echo.connect(dry); echo.connect(back); back.connect(dull).connect(again).connect(back); again.connect(dry);
@@ -50,7 +50,7 @@ export function Hum(make = () => new (window.AudioContext || window.webkitAudioC
   return {
     get on() { return on; }, /** For the test (scratch): everything up to a moment, without a clock. */ fill, get ctx() { return ctx; },
     /** Before any touch: a few browsers let a page sound that is visited often. then: tells that it does. */
-    arm(then) { if (!build()) return; ctx.onstatechange = () => { if (ctx.state === 'running' && !on && !timer) { begin(); then(); } }; ctx.onstatechange(); },
+    arm(then) { if (matchMedia('(pointer: coarse)').matches || !build()) return; ctx.onstatechange = () => { if (ctx.state === 'running' && !on && !timer) { begin(); then(); } }; ctx.onstatechange(); },
     /** Only from a real touch, click or key. */
     start() { if (!build()) return; if (on) { ctx.resume(); return; } if (timer) return; begin(); ctx.resume().then(sync, () => {}); tone(1240, 0.05, 0.3, 'triangle'); click(now(), 0.8); boom(now() + 0.01, 0.5); },
     toggle() { if (!timer) { this.start(); return; } on = !on; if (on) ctx.resume().then(sync, () => {}); else ctx.suspend(); },
