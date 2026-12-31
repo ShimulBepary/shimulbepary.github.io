@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shimul Bepary, links</title>
+<meta name="description" content="Find Shimul Bepary on GitHub, LinkedIn and X.">
+<meta name="theme-color" content="#070910">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070910'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffd66e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap">
+<script>document.documentElement.className = 'js';</script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; justify-items: center; overflow-x: hidden; background: radial-gradient(120% 60% at 50% 26%, #1c1420, #0a0b13 60%, #070910); color: #f3ead6; font: 500 1rem/1.4 "JetBrains Mono", ui-monospace, Consolas, monospace; }
+/* the table is the screen: the card is thrown onto it from the side of the eye */
+.table { width: 100%; min-height: 17rem; display: grid; place-items: center; perspective: 52rem; }
+.card { --w: min(62vw, 15rem, 31dvh); position: relative; width: var(--w); aspect-ratio: 6.6 / 9.24; padding: 0; border: 0; background: none; transform-style: preserve-3d; touch-action: none; cursor: grab; visibility: hidden; }
+.card.in { visibility: visible; }
+.card > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5.4%/3.9%; backface-visibility: hidden; }
+.back { transform: rotateY(180deg); }
+.card .deep { left: 4.55%; top: 18.83%; width: 90.91%; height: auto; border-radius: 0; }
+.foil { mix-blend-mode: screen; opacity: .34; background: repeating-linear-gradient(115deg, #ff3b5c 0, #ffb347 5%, #5effa1 10%, #46a8ff 15%, #b05cff 20%, #ff3b5c 25%); background-size: 260% 260%; background-position: calc(50% + var(--sx, 0) * 90%) calc(50% + var(--sy, 0) * 90%); mask: linear-gradient(115deg, transparent calc(30% + var(--sx, 0) * 60%), #000 calc(50% + var(--sx, 0) * 60%), transparent calc(70% + var(--sx, 0) * 60%)); }
+.shade { position: absolute; width: min(62vw, 15rem, 31dvh); aspect-ratio: 6.6 / 9.24; border-radius: 1rem; background: #000; opacity: 0; }
+main { position: relative; width: min(26rem, 100%); padding: 0 1.25rem max(1.5rem, env(safe-area-inset-bottom)); }
+h1 { font-size: 1.75rem; line-height: 1.2; text-align: center; } main p { text-align: center; color: #a9b8dc; margin-top: .25rem; }
+ul { list-style: none; padding: 0; margin: 1.1rem 0 .625rem; display: grid; gap: .625rem; }
+a { display: flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 3.5rem; padding: .5rem 1.1rem; border: 1px solid #f3ead640; border-radius: 6px; color: inherit; text-decoration: none; background: #0b0f1e; }
+a span { color: #a9b8dc; } a:hover, a:active { background: #f3ead6; color: #0b0f1e; } a:hover span, a:active span { color: #33405f; }
+a.room { justify-content: center; border-color: #ffd66e; background: #ffd66e; color: #0b0f1e; font-weight: 700; } a.room:hover { background: #f3ead6; }
+:focus-visible { outline: 3px solid #ffd66e; outline-offset: 3px; }
+/* without JavaScript only the links */
+html:not(.js) .table { display: none; } html:not(.js) body { align-content: center; grid-template-rows: auto; }
+/* when the card lands, the links slide out from under it */
+.deal li { animation: deal .6s cubic-bezier(.16, .9, .3, 1) both; } .deal li:nth-child(1) { --from: -12rem; --lean: -7deg; animation-delay: .42s; } .deal li:nth-child(2) { --from: -16rem; --lean: 5deg; animation-delay: .49s; } .deal li:nth-child(3) { --from: -20rem; --lean: -4deg; animation-delay: .55s; }
+@keyframes deal { from { transform: translateY(var(--from)) rotate(var(--lean)) scale(.55); opacity: 0; } 35% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .deal li { animation: none; } }
+</style>
+</head>
+<body>
+<div class="table"><div class="shade"></div><button class="card" type="button" aria-label="Turn the card over"><canvas class="art"></canvas><div class="foil"></div><canvas class="deep" width="300" height="275"></canvas><canvas class="back"></canvas></button></div>
+<main>
+  <h1>Shimul Bepary</h1>
+  <p>You caught my card.</p>
+  <ul><li><a href="https://github.com/ShimulBepary" rel="me"><b>GitHub</b><span>@ShimulBepary</span></a></li><li><a href="https://www.linkedin.com/in/shimulbepary/" rel="me"><b>LinkedIn</b><span>@shimulbepary</span></a></li><li><a href="https://x.com/ShimulBepary" rel="me"><b>X</b><span>@ShimulBepary</span></a></li></ul>
+  <a class="room" href="./">Come into my room</a>
+</main>
+<script type="module">
+import { LINKS } from './me.js'; import { ace, back, heart, W, H, SIDE } from './ace.js';
+const $ = (s) => document.querySelector(s), { sin, cos, min, max, exp, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, card = $('.card'), shade = $('.shade'), deep = $('.deep').getContext('2d'), K = 96;
+document.querySelector('ul').replaceChildren(...LINKS.map((l) => { const a = Object.assign(document.createElement('a'), { href: l.to, rel: 'me' }), li = document.createElement('li'); a.append(Object.assign(document.createElement('b'), { textContent: l.name }), Object.assign(document.createElement('span'), { textContent: l.at })); li.append(a); return li; }));
+// the print and its light, one over the other
+const press = (cv, draw) => { cv.width = W * K; cv.height = H * K; const a = cv.getContext('2d'), lit = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), l = lit.getContext('2d'); for (const [c, on] of [[a, false], [l, true]]) { c.scale(K, K); draw(c, on); c.setTransform(1, 0, 0, 1, 0, 0); } a.globalCompositeOperation = 'lighter'; a.drawImage(lit, 0, 0); };
+const me = new Image(); me.src = 'assets/portrait.webp'; const seen = me.decode().then(() => me, () => null), front = () => press($('.art'), ace);
+await Promise.race([document.fonts.load('800 20px "JetBrains Mono"').catch(() => 0), new Promise((r) => setTimeout(r, 700))]); front(); seen.then((p) => press($('.back'), (c, on) => back(c, on, p)));
+
+/** The black hole in the heart, seen from look; 0, 0 is its middle. Deep inside it the question mark. */
+function hole(c, t, look) {
+  c.save(); heart(c, SIDE, 0); c.clip(); c.fillStyle = '#000'; c.fillRect(-4, -4, 8, 8); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  // matter that falls in from the edge
+  for (let i = 0; i < 90; i++) { const r = i * 0.618034 % 1, q = i * 0.4142 % 1, k = (t * (0.10 + 0.12 * r) + q) % 1, d = -0.04 - 1.25 * k * k, a = i * 2.39996 + t * 0.5 + k * 2.4; c.save(); heart(c, SIDE, d); c.setLineDash([0.18 + 0.7 * r * (1 - k), 14]); c.lineDashOffset = -((a / 6.2832 % 1) * 10); c.globalAlpha = (1 - k) ** 2 * (0.25 + 0.6 * r); c.strokeStyle = i % 3 ? '#ff6a3c' : '#ffd0a0'; c.lineWidth = 0.018 + 0.03 * r * (1 - k); c.stroke(); c.restore(); }
+  // the bent light around the shadow, and the disc in front of it
+  const x = look[0] * 0.5, y = look[1] * 0.5, dim = 0.8; { c.save(); c.translate(x, y); c.rotate(-0.32); for (const [w, a] of [[0.5, 0.10], [0.2, 0.25], [0.05, 0.9]]) { c.lineWidth = w; c.globalAlpha = a * dim; c.strokeStyle = '#ffb47a'; c.beginPath(); c.arc(0, 0, 0.72, 0, 7); c.stroke(); c.strokeStyle = '#ff7a45'; c.beginPath(); c.ellipse(0, 0, 1.55, 0.34, 0, 0, 7); c.stroke(); } c.restore(); }
+  c.globalAlpha = 0.95; c.fillStyle = '#fff4e6'; c.shadowColor = '#ffb98a'; c.shadowBlur = 16; c.font = '800 1.15px "JetBrains Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', look[0] * 1.1, look[1] * 1.1 + 0.05);
+  c.restore();
+}
+// the throw, in seconds: free fall until LAND, a small jump, then friction brings slide and spin to a stop
+const LAND = 0.42, STOP = 0.62, HOP = 0.17, REST = -0.05; let start = 0, last = 0, asked = 0, flip = 0, flipTo = 0, flipV = 0, hand = null, moved = 0, gyro = [0, 0], base = null; const tilt = [0, 0], push = [0, 0];
+const slide = (t) => { const far = 2 * LAND / STOP; return t < LAND ? 1 + far * (1 - t / LAND) : (1 - clamp((t - LAND) / STOP)) ** 2; };      // 1 where it lands, 0 where it stays
+const again = () => { asked ||= requestAnimationFrame(frame); };      // never two at once
+function frame(now) {
+  asked = 0;
+  start ||= now; const t = calm ? 9 : (now - start) / 1000, dt = min(0.05, (now - last) / 1000 || 0.016); last = now; const k = t < LAND ? (t / LAND) ** 2 : 1, hop = t > LAND && t < LAND + HOP ? 4 * (t - LAND) / HOP * (1 - (t - LAND) / HOP) : 0, up = 1 - k, s = slide(t), z = 620 * up + 26 * hop, w = card.offsetWidth;
+  const to = hand ? push : gyro; for (const i of [0, 1]) tilt[i] += (to[i] - tilt[i]) * (1 - exp(-dt * (hand ? 18 : 6))); flipV += ((flipTo - flip) * 130 - 15 * flipV) * dt; flip = calm ? flipTo : flip + flipV * dt; const lift = Math.abs(sin(flip * PI)) * w * 0.5, turn = REST + s * 2.6, wob = up + hop * 0.12;
+  card.style.transform = `translate3d(${(s * w * 0.42).toFixed(1)}px, ${(-s * w * 0.55).toFixed(1)}px, ${(z + lift).toFixed(1)}px) rotateZ(${turn.toFixed(3)}rad) rotateX(${(tilt[1] + 0.8 * wob * cos(t * 13)).toFixed(3)}rad) rotateY(${(tilt[0] + flip * PI + 0.7 * wob * sin(t * 11)).toFixed(3)}rad)`; card.classList.add('in');
+  const h = (z + lift) / 620; shade.style.transform = `translate(${(s * w * 0.42 + 6 + h * 60).toFixed(1)}px, ${(-s * w * 0.55 + 9 + h * 90).toFixed(1)}px) rotate(${turn.toFixed(3)}rad)`; shade.style.filter = `blur(${(9 + h * 46).toFixed(1)}px)`; shade.style.opacity = (0.75 * (1 - 0.8 * clamp(h))).toFixed(2);
+  const sx = clamp(tilt[0] * 1.6 + (calm ? 0 : 0.10 * sin(t * 0.8)), -1, 1), sy = clamp(tilt[1] * 1.6, -1, 1); card.style.setProperty('--sx', sx.toFixed(3)); card.style.setProperty('--sy', sy.toFixed(3)); deep.setTransform(50, 0, 0, 50, 150, 150); deep.clearRect(-4, -4, 8, 8); hole(deep, calm ? 5 : t, [-tilt[0] * 1.5, -tilt[1] * 1.5]); if (!calm || hand || flip !== flipTo || Math.abs(tilt[0]) + Math.abs(tilt[1]) > 0.002) again();
+}
+$('ul').classList.add('deal'); again();
+// a finger or the phone itself tilts it, a tap turns it over
+card.addEventListener('pointerdown', (e) => { hand = [e.clientX, e.clientY]; moved = 0; card.setPointerCapture(e.pointerId); }); card.addEventListener('pointermove', (e) => { if (!hand) return; const x = e.clientX - hand[0], y = e.clientY - hand[1]; moved = max(moved, hypot(x, y)); push[0] = clamp(x * 0.007, -0.7, 0.7); push[1] = clamp(-y * 0.007, -0.6, 0.6); again(); });
+for (const n of ['pointerup', 'pointercancel']) card.addEventListener(n, () => { hand = null; push.fill(0); again(); }); card.addEventListener('click', () => { if (moved > 8) { moved = 0; return; } flipTo = 1 - flipTo; again(); });
+if (!calm) addEventListener('deviceorientation', (e) => { if (e.gamma === null) return; base ??= [e.gamma, e.beta]; base[0] += (e.gamma - base[0]) * 0.01; base[1] += (e.beta - base[1]) * 0.01; gyro = [clamp((e.gamma - base[0]) * 0.014, -0.45, 0.45), clamp((base[1] - e.beta) * 0.014, -0.45, 0.45)]; });
+</script>
+</body>
+</html>

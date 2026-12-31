@@ -1,0 +1,11 @@
+// The clock of a song: its beats and its seconds. It runs evenly. A song that gets slower sounds broken, so only the movement breathes: quick into a drum and
+// slow between two (flow.js for the introduction, trick() here for the cards).
+/** song: { bpm, speed }, speed is how fast it runs (1 is as recorded). Beat 0 is the first of the part. */
+export function Ramp({ bpm, speed = 1 }) { const one = 60 / bpm / speed; return { /** Seconds of a beat. */ one, rate: speed, sec: (b) => b * one, beat: (s) => s / one, /** The beat dt seconds later. */ after: (b, dt) => b + dt / one }; }
+
+/** Where the trick (free.js, in the beats it was written in) is at a beat of the song: [song, trick]. Every move the eye follows has its middle on a drum the song really has: the packets part on 0,
+ * the bridge falls on 4, the spring leaves on 6, the fan is open on 8 and turns on 10, the three cuts are on 12, 13 and 14.5, the question mark flies up on 16, turns on 18, a wave
+ * runs through it on 19.25, it is a cube on 20 whose layers turn on 22 and 23, the cube bursts on 24, a card is drawn on 28, thrown on 30.5, flies through the silence and is caught on 32. */
+const TRICK = [[-3, -5.6], [-2, -3.7], [0, 0.06], [1, 1], [2.9, 2.2], [3.75, 2.85], [4, 3.02], [5, 4.1], [6, 5], [7.7, 7], [8, 8.1], [10, 10.1], [10.8, 11.05], [12, 13.12], [13, 14.12], [14.5, 15.15], [15.5, 15.8], [16, 16.25], [17.6, 16.95], [18, 17.12], [19.25, 18.12], [19.6, 19.2], [20, 19.92], [22, 22.7], [23.2, 23.1], [23.8, 23.9], [24, 24.45], [27.3, 27.35], [28, 27.72], [29, 28], [30.2, 28.4], [30.5, 28.66], [32, 31], [34, 32.75], [36, 34]];
+const run = TRICK.slice(1).map(([s, t], i) => (t - TRICK[i][1]) / (s - TRICK[i][0])), slope = TRICK.map((_, i) => (i && i < run.length ? 2 / (1 / run[i - 1] + 1 / run[i]) : 1));      // never backwards, and no corner in between
+export function trick(b) { const j = TRICK.findLastIndex(([s]) => b >= s); if (j < 0) return b; if (j === TRICK.length - 1) return 34 + b - 36; const [s0, t0] = TRICK[j], [s1, t1] = TRICK[j + 1], h = s1 - s0, u = (b - s0) / h, w = u * u, q = w * u; return (2 * q - 3 * w + 1) * t0 + (q - 2 * w + u) * h * slope[j] + (3 * w - 2 * q) * t1 + (q - w) * h * slope[j + 1]; }

@@ -1,0 +1,27 @@
+// "Interfaces": a small remote control for this room that shows how it was designed. First the sketch, then the grid, then the finished thing, and then it works.
+const el = (t, o = {}, ...kids) => { const e = Object.assign(document.createElement(t), o); e.append(...kids); return e; };
+const ICON = { room: '<path d="M12 3v3M6.5 14a5.5 5.5 0 0 1 11 0zM10 17.5a2 2 0 0 0 4 0"/>', window: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M8.5 12h.01M15.5 12h.01"/>', screen: '<rect x="3" y="5" width="18" height="11.5" rx="1.5"/><path d="M9 20h6M12 16.5V20"/>', music: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 6.2a5.8 5.8 0 0 1 5.8 5.8"/>' };
+const TILES = [['room', 'Room light', 'On', 'Off'], ['window', 'Window', 'Open', 'Closed'], ['screen', 'Screen', 'On', 'Off'], ['music', 'Music', 'Playing', 'Off']];
+const STEPS = [['Sketch', 'What do you need here, and what do you need first?'], ['Grid', 'Everything sits on a grid of 8, so the eye can rest.'], ['Design', 'Light, colour and an answer to every touch. Try it.']];
+/** The thing in the room that each control moves (room.js, things). */
+const TARGET = { lamp: 'lamp', room: 'switch', window: 'slideE', screen: 'screen', music: 'speaker' };
+/** on: { read(): { lamp: 0 to 1, room, window, screen, music }, set(name, value), tick(), closed() } */
+export function Panel({ calm, on }) {
+  let open = false, timers = [], aimed = null, sent = null, was = ''; const name = el('p', { className: 'now' }), dimmer = el('input', { type: 'range', min: 0, max: 100, step: 1 }), level = el('b'), why = el('p', { className: 'why' }); dimmer.setAttribute('aria-label', 'Lamp');
+  const lamp = el('div', { className: 'dim' }, el('i'), el('span', { textContent: 'Lamp' }), level, dimmer), tiles = TILES.map(([k, text]) => { const b = el('button', { type: 'button', className: 'tile', innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${text}</span><small></small>` }); b.dataset.k = k; return b; });
+  const steps = STEPS.map(([text], i) => el('button', { type: 'button', textContent: text, onclick: () => { halt(); stage(i); on.tick(); } })), shut = el('button', { type: 'button', className: 'shut', textContent: '×', onclick: () => me.close() }); shut.setAttribute('aria-label', 'Close');
+  const row = el('div', { className: 'steps' }, ...steps), box = el('section', { id: 'panel' }, shut, el('h2', { textContent: 'My room' }), name, el('div', { className: 'set' }, lamp, ...tiles), row, why); box.setAttribute('aria-label', 'Controls for the room'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'How it was made'); box.dataset.stage = 2; document.querySelector('main').append(box);
+  const stage = (i) => { box.dataset.stage = i; steps.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); why.textContent = STEPS[i][1]; }, halt = () => { timers.forEach(clearTimeout); timers = []; }, send = (k) => { sent = { k, at: performance.now() }; };
+  dimmer.addEventListener('input', () => { on.set('lamp', dimmer.value / 100); send('lamp'); sync(); }); for (const b of tiles) b.addEventListener('click', () => { const k = b.dataset.k; on.set(k, !on.read()[k]); send(k); sync(); });
+  for (const [e, k] of [[lamp, 'lamp'], ...tiles.map((b) => [b, b.dataset.k])]) { for (const n of ['pointerenter', 'focusin']) e.addEventListener(n, () => { aimed = [k, e]; }); for (const n of ['pointerleave', 'focusout']) e.addEventListener(n, () => { if (aimed?.[0] === k) aimed = null; }); }
+  addEventListener('keydown', (e) => { if (open && e.code === 'Escape' && getComputedStyle(box).visibility === 'visible') { e.stopImmediatePropagation(); me.close(); } }, true);
+  /** The panel follows the room, also when somebody uses the real switch. */
+  const sync = () => { const r = on.read(), text = JSON.stringify(r); if (text === was) return; was = text; const v = Math.round(r.lamp * 100); if (+dimmer.value !== v) dimmer.value = v; lamp.style.setProperty('--v', r.lamp); lamp.classList.toggle('lit', v > 26); level.textContent = v ? `${v}%` : 'Off'; dimmer.setAttribute('aria-valuetext', level.textContent); tiles.forEach((b, i) => { const [k, , yes, no] = TILES[i]; b.setAttribute('aria-pressed', String(!!r[k])); b.lastElementChild.textContent = r[k] ? yes : no; }); const lit = [v && 'lamp', r.room && 'room light', r.screen && 'screen'].filter(Boolean); name.textContent = lit.length ? `On now: ${lit.join(', ')}` : 'All lights are off'; };
+  const me = {
+    get on() { return open; }, sync,
+    open(focus) { if (open) return; open = true; was = ''; sync(); box.classList.add('on'); halt(); if (calm) stage(2); else { stage(0); timers = [1, 2].map((i) => setTimeout(() => { stage(i); on.tick(); }, 1500 * i)); } if (focus) shut.focus({ preventScroll: true }); },
+    close() { if (!open) return; open = false; aimed = sent = null; halt(); if (box.contains(document.activeElement)) document.activeElement.blur(); box.classList.remove('on'); on.closed(); },
+    /** The line from a control to the thing it moves: { to, from: [x, y], go: 0 to 1, how far the last command has come } or null. */
+    get wire() { if (!open) return null; const age = sent ? (performance.now() - sent.at) / 420 : 9, k = age < 2.4 ? sent.k : aimed?.[0]; if (!k) return null; const e = k === 'lamp' ? lamp : tiles.find((b) => b.dataset.k === k), r = e.getBoundingClientRect(); return { to: TARGET[k], from: [r.left, r.top + r.height / 2], go: calm ? 1 : Math.min(1, age), fresh: age < 2.4 }; },
+  }; stage(2); return me;
+}
