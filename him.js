@@ -1,6 +1,7 @@
 // Shimul in 3D: the sculpted parts from assets/me.bin in real cloth, on bones (body.js) that act.js moves, and only darkness with a glowing
 // question mark where the face would be.
 import * as THREE from 'three';
+import { unpack } from './unpack.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Mask } from './mask.js';
 import { signs, NUMBERS, WEIGHTS } from './code.js';
@@ -29,7 +30,7 @@ function veins() {
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; return t;
 }
 export async function load(url) {
-  const r = await fetch(url), b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, geo = {};
+  const b = await unpack(url), n = new DataView(b).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, geo = {};
   let strands; for (const p of info.parts) {
     if (p.name === 'hair') { const raw = new Uint16Array(b, o + p.pos, p.n * 3); strands = { points: Float32Array.from(raw, (v, i) => v / 65535 * p.big + p.lo[i % 3]), bunch: new Uint16Array(b, o + p.bunch, p.guides) }; continue; }
     const g = new THREE.BufferGeometry(), raw = new Uint16Array(b, o + p.pos, p.n * 3), pos = new Float32Array(p.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = raw[i] / 65535 * p.big + p.lo[i % 3];
@@ -48,7 +49,7 @@ function settled(g, rig, folded, normals) {
 
 /** real(material, options) puts a material into the room's light. Returns the group, its fixed meshes for the light tracer, and pose(). */
 export async function Him({ real, probe, screen, calm, hairs = 20000 }) {
-  const { geo, strands } = await load('assets/me.bin'), all = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), fixed = []; all.scale.setScalar(0.01); all.add(body);      // all stays at the seat; body walks away from it
+  const { geo, strands } = await load('assets/me.bin?v=2'), all = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), fixed = []; all.scale.setScalar(0.01); all.add(body);      // all stays at the seat; body walks away from it
   head.position.set(0, 10.7, 2.4); head.scale.set(0.9985, 0.9014, 0.9764); await breathe(); shape(geo.head); await breathe(); neck.add(head); body.add(neck);
   const rig = Body(); pose(rig, POSES.sit); const bones = rig.names.map(() => Object.assign(new THREE.Bone(), { matrixAutoUpdate: false })), skeleton = new THREE.Skeleton(bones, rig.rest.map((r) => new THREE.Matrix4().makeTranslation(-r[0], -r[1], -r[2]))), still = new THREE.Matrix4(), offBody = { value: 0 }, offLap = { value: 0 };
   const knit = cloth(128, (x, y) => { const rib = 0.5 - 0.5 * cos(x * 4 * PI), v = (y * 8 + abs(((x * 4) % 1) - 0.5) * 1.1) % 1; return rib * 1.1 + 0.42 * sin(v * PI) * (0.4 + 0.6 * rib); }, 2.6), twill = cloth(128, (x, y) => 0.5 * sin((x * 14 + y * 14) * 2 * PI) + 0.18 * sin(x * 62) * sin(y * 57), 0.75); const yarn = (() => { const S = 256, d = new Uint8Array(S * S * 4); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, warp = Array.from({ length: 56 }, () => [r(), r() * 9, r() * 9]); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const [k, a, b] = warp[Math.floor(x / S * 56)], u = y / S * 2 * PI, slub = 0.5 + 0.5 * sin(u * 2 + a) * sin(u * 5 + b), over = ((x / S * 56 | 0) + Math.floor(y / S * 56)) % 3, v = min(255, (over === 0 ? 0.98 : 0.50 + 0.26 * k * slub) * (0.86 + 0.14 * r()) * 255), i = (y * S + x) * 4; d[i] = v; d[i + 1] = min(255, v * 1.01); d[i + 2] = min(255, v * 1.03); d[i + 3] = 255; } const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(0.22, 0.22); t.needsUpdate = true; return t; })(); knit.repeat.set(1.1, 1.1); twill.repeat.set(0.4, 0.4);

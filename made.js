@@ -1,9 +1,10 @@
 // Shapes that are the same for every visitor and take long to work out: tools/ahead.mjs does it once and keeps them in assets/made.bin. The file carries a check number of what it was made from (wear.js and the sculpted shapes);
 // when that no longer fits, the shapes are worked out here as before, only slower. Numbers with a fraction are kept in 65535 steps between the smallest and the biggest: a hundredth of a millimetre on a whole body.
 import * as THREE from 'three';
+import { unpack } from './unpack.js';
 import { henley, trousers, socks } from './wear.js';
-const CODE = new URL('wear.js', import.meta.url), FILE = new URL('assets/made.bin', import.meta.url), KINDS = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array };
-const text = fetch(CODE).then((r) => r.text()).then((t) => new TextEncoder().encode(t.replaceAll('\r', ''))), file = fetch(FILE).then(async (r) => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }); text.catch(() => {}); file.catch(() => {});
+const CODE = new URL('wear.js', import.meta.url), FILE = new URL('assets/made.bin?v=2', import.meta.url), KINDS = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array };
+const text = fetch(CODE).then((r) => r.text()).then((t) => new TextEncoder().encode(t.replaceAll('\r', ''))), file = unpack(FILE); text.catch(() => {}); file.catch(() => {});
 /** A number for what the clothes are made of: the words of wear.js and the points of the sweater and the jeans. */
 async function check(geo) { let h = 2166136261; const eat = (a) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); }; eat(await text); for (const g of [geo.sweater, geo.jeans]) { eat(new Uint32Array(g.attributes.position.array.buffer)); eat(g.index.array); } return h >>> 0; }
 /** The finished clothes: what is new, and what changed on the two sculpted shapes. */

@@ -31,7 +31,7 @@
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/", "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" } }</script>
 <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="assets/look-wide.webp" media="(min-aspect-ratio: 721/1000)"><link rel="preload" as="fetch" crossorigin fetchpriority="high" href="assets/look-tall.webp" media="(max-aspect-ratio: 72/100)">
-<link rel="modulepreload" href="solve.js"><link rel="modulepreload" href="ahead.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" fetchpriority="low"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" fetchpriority="low"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="code.js"><link rel="modulepreload" href="hum.js"><link rel="modulepreload" href="named.js"><link rel="modulepreload" href="said.js"><link rel="modulepreload" href="cursor.js">
+<link rel="modulepreload" href="solve.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" fetchpriority="low"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" fetchpriority="low"><link rel="modulepreload" href="start.js"><link rel="modulepreload" href="code.js"><link rel="modulepreload" href="hum.js"><link rel="modulepreload" href="named.js"><link rel="modulepreload" href="said.js"><link rel="modulepreload" href="cursor.js">
 <link rel="stylesheet" href="style.css" media="print" onload="this.media = 'all'; document.documentElement.classList.remove('wait')">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,800&family=JetBrains+Mono:wght@500;700;800&family=Mona+Sans:wght@400..800&display=swap" media="print" onload="this.media = 'all'">
 <!-- the files of the room itself: opening.js lets them in as soon as the cube stands -->
@@ -46,7 +46,7 @@
 <link rel="modulepreload" href="light.js"><link rel="modulepreload" href="matrix.js"><link rel="modulepreload" href="trace.js">
 <link rel="modulepreload" href="textures.js">
 <link rel="modulepreload" href="screens.js">
-<link rel="modulepreload" href="him.js"><link rel="modulepreload" href="made.js"><link rel="modulepreload" href="wear.js"><link rel="modulepreload" href="closeup.js"><link rel="modulepreload" href="nails.js">
+<link rel="modulepreload" href="unpack.js"><link rel="modulepreload" href="him.js"><link rel="modulepreload" href="made.js"><link rel="modulepreload" href="wear.js"><link rel="modulepreload" href="closeup.js"><link rel="modulepreload" href="nails.js">
 <link rel="modulepreload" href="rig.js">
 <link rel="modulepreload" href="body.js">
 <link rel="modulepreload" href="act.js">
@@ -65,8 +65,8 @@
 <link rel="modulepreload" href="walk.js">
 <link rel="modulepreload" href="dial.js">
 <link rel="modulepreload" href="sound.js">
-<link rel="preload" href="assets/me.bin" as="fetch" crossorigin><link rel="preload" href="assets/made.bin" as="fetch" crossorigin><link rel="preload" href="assets/kept.bin" as="fetch" crossorigin>
-<link rel="preload" href="assets/light.bin" as="fetch" crossorigin>
+<link rel="preload" href="assets/me.bin?v=2" as="fetch" crossorigin><link rel="preload" href="assets/made.bin?v=2" as="fetch" crossorigin><link rel="preload" href="assets/kept.bin" as="fetch" crossorigin>
+<link rel="preload" href="assets/light.bin?v=2" as="fetch" crossorigin>
 </template>
 </head>
 <body>
@@ -112,6 +112,6 @@
 <script>function noRoom() { document.body.className = 'flat'; document.querySelector('#hint').textContent = 'The 3D room could not load here. Try another browser, or check your connection and reload.'; dispatchEvent(new Event('noroom')); }
 addEventListener('error', (e) => { if (e.filename?.startsWith(location.origin) && !document.body.classList.contains('ready')) noRoom(); });</script>
 <script type="module" src="opening.js"></script>
-<script type="module">import { opening } from './opening.js'; await opening.lit; document.head.append(document.querySelector('#rest').content); import('./room.js').catch((e) => { console.error(e); noRoom(); });</script>
+<script type="module">document.head.append(document.querySelector('#rest').content); import('./room.js').catch((e) => { console.error(e); noRoom(); });</script>
 </body>
 </html>
