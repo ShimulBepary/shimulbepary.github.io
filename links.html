@@ -8,79 +8,83 @@
 <meta name="theme-color" content="#070910">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070910'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffd66e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap"></noscript> <!-- nothing waits for the font: a slow font server would leave the page empty -->
 <script>document.documentElement.className = 'js';</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/", "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" } }</script>
 <style>
 * { box-sizing: border-box; margin: 0; }
-body { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; justify-items: center; overflow-x: hidden; background: radial-gradient(120% 60% at 50% 26%, #1c1420, #0a0b13 60%, #070910); color: #f3ead6; font: 500 1rem/1.4 "JetBrains Mono", ui-monospace, Consolas, monospace; }
+html { background: #070910; color-scheme: dark; overflow-x: clip; }
+body { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; justify-items: center; overflow-x: clip; background: radial-gradient(120% 60% at 50% 26%, #111b3d, #090d1d 58%, #070910); color: #f3ead6; font: 500 1rem/1.4 "JetBrains Mono", ui-monospace, Consolas, monospace; }
 /* the table is the screen: the card is thrown onto it from the side of the eye */
-.table { width: 100%; min-height: 17rem; display: grid; place-items: center; perspective: 52rem; }
-.card { --w: min(62vw, 15rem, 31dvh); position: relative; width: var(--w); aspect-ratio: 6.6 / 9.24; padding: 0; border: 0; background: none; transform-style: preserve-3d; touch-action: none; cursor: grab; visibility: hidden; }
+.table { --w: min(66vw, 17rem, 28dvh); position: relative; width: 100%; min-height: 17rem; display: grid; place-items: center; perspective: 52rem; }
+.card {  position: relative; width: var(--w); aspect-ratio: 6.6 / 9.24; padding: 0; border: 0; background: none; transform-style: preserve-3d; touch-action: none; cursor: grab; visibility: hidden; }
 .card.in { visibility: visible; }
-.card > * { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5.4%/3.9%; backface-visibility: hidden; }
-.back { transform: rotateY(180deg); }
-.card .deep { left: 4.55%; top: 18.83%; width: 90.91%; height: auto; border-radius: 0; }
-.foil { mix-blend-mode: screen; opacity: .34; background: repeating-linear-gradient(115deg, #ff3b5c 0, #ffb347 5%, #5effa1 10%, #46a8ff 15%, #b05cff 20%, #ff3b5c 25%); background-size: 260% 260%; background-position: calc(50% + var(--sx, 0) * 90%) calc(50% + var(--sy, 0) * 90%); mask: linear-gradient(115deg, transparent calc(30% + var(--sx, 0) * 60%), #000 calc(50% + var(--sx, 0) * 60%), transparent calc(70% + var(--sx, 0) * 60%)); }
-.shade { position: absolute; width: min(62vw, 15rem, 31dvh); aspect-ratio: 6.6 / 9.24; border-radius: 1rem; background: #000; opacity: 0; }
+.side { position: absolute; left: -14.39%; top: 20.24%; width: 128.79%; height: 59.52%; backface-visibility: hidden; transition: opacity .3s; } .side.me { left: -6.06%; top: -5.2%; width: 112.12%; height: 110.4%; transform: rotateY(180deg); } /* the business card, 8.5 x 5.5 cm, and the figure; the button is 6.6 x 9.24 */
+/* the two pictures are the card for the first second, and for browsers without 3D; then the real thing (pieces.js) is there and they fade */
+.gl { position: absolute; top: -9rem; left: 50%; width: min(100%, 46rem); height: calc(100% + 18rem); translate: -50%; pointer-events: none; visibility: hidden; }
+.solid .gl { visibility: visible; } .solid .side { opacity: 0; }
+.shade { position: absolute; width: var(--w); aspect-ratio: 6.6 / 9.24; background: #000; opacity: 0; }
 main { position: relative; width: min(26rem, 100%); padding: 0 1.25rem max(1.5rem, env(safe-area-inset-bottom)); }
-h1 { font-size: 1.75rem; line-height: 1.2; text-align: center; } main p { text-align: center; color: #a9b8dc; margin-top: .25rem; }
+h1 { font-size: 1.75rem; line-height: 1.2; text-align: center; } main p { text-align: center; color: #a9b8dc; margin-top: .25rem; text-wrap: balance; } main .what { color: inherit; } main p span { display: inline-block; }
 ul { list-style: none; padding: 0; margin: 1.1rem 0 .625rem; display: grid; gap: .625rem; }
 a { display: flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 3.5rem; padding: .5rem 1.1rem; border: 1px solid #f3ead640; border-radius: 6px; color: inherit; text-decoration: none; background: #0b0f1e; }
 a span { color: #a9b8dc; } a:hover, a:active { background: #f3ead6; color: #0b0f1e; } a:hover span, a:active span { color: #33405f; }
 a.room { justify-content: center; border-color: #ffd66e; background: #ffd66e; color: #0b0f1e; font-weight: 700; } a.room:hover { background: #f3ead6; }
 :focus-visible { outline: 3px solid #ffd66e; outline-offset: 3px; }
+.card:focus-visible { outline: 0; } .table:has(.card:focus-visible)::after { content: ''; position: absolute; width: min(100% - .5rem, 1.9 * var(--w)); height: min(100% - .75rem, 1.55 * var(--w)); border: 3px solid #ffd66e; border-radius: 12px; pointer-events: none; } /* around everything the card can become */
 /* without JavaScript only the links */
 html:not(.js) .table { display: none; } html:not(.js) body { align-content: center; grid-template-rows: auto; }
 /* when the card lands, the links slide out from under it */
-.deal li { animation: deal .6s cubic-bezier(.16, .9, .3, 1) both; } .deal li:nth-child(1) { --from: -12rem; --lean: -7deg; animation-delay: .42s; } .deal li:nth-child(2) { --from: -16rem; --lean: 5deg; animation-delay: .49s; } .deal li:nth-child(3) { --from: -20rem; --lean: -4deg; animation-delay: .55s; }
+.js li { animation: deal .6s cubic-bezier(.16, .9, .3, 1) both; } .js li:nth-child(1) { --from: -12rem; --lean: -7deg; animation-delay: .42s; } .js li:nth-child(2) { --from: -16rem; --lean: 5deg; animation-delay: .49s; } .js li:nth-child(3) { --from: -20rem; --lean: -4deg; animation-delay: .55s; }
 @keyframes deal { from { transform: translateY(var(--from)) rotate(var(--lean)) scale(.55); opacity: 0; } 35% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .deal li { animation: none; } }
+/* a wide screen: the card gets its own half, and the links come out from behind it */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 520px) { .js body { grid-template: 1fr / 1fr minmax(18rem, 41%); align-items: center; padding-inline: max(1rem, 50vw - 36rem); } .js main { max-width: 26rem; } .js .table { --w: min(21rem, 62dvh, 32vw); min-height: 100dvh; } .js .gl { top: 0; height: 100%; width: 100%; } .js h1, .js main p { text-align: left; } .js li { animation-name: deal-wide; } .js main { padding-bottom: 0; } }
+@keyframes deal-wide { from { transform: translateX(calc(1.6 * var(--from))) rotate(var(--lean)) scale(.55); opacity: 0; } 35% { opacity: 1; } }
+/* low screens: the links move together, so that the figure keeps its distance and a phone held sideways shows everything */
+@media (max-height: 700px) { a { min-height: 3.1rem; } ul { gap: .5rem; margin: .9rem 0 .5rem; } }
+@media (max-height: 520px) and (min-width: 600px) { h1 { font-size: 1.4rem; } main { padding-right: 0; } main p { font-size: .875rem; margin-top: .1rem; } a { min-height: 2.75rem; padding-block: .25rem; } ul { gap: .4rem; margin: .6rem 0 .4rem; } }
+@media (prefers-reduced-motion: reduce) { .js li { animation: none; } }
 </style>
 </head>
 <body>
-<div class="table"><div class="shade"></div><button class="card" type="button" aria-label="Turn the card over"><canvas class="art"></canvas><div class="foil"></div><canvas class="deep" width="300" height="275"></canvas><canvas class="back"></canvas></button></div>
+<div class="table"><div class="shade"></div><canvas class="gl" aria-hidden="true"></canvas><button class="card" type="button" aria-label="Turn the card over"><img class="side" src="assets/pieces-card.webp" alt="" draggable="false"><img class="side me" src="assets/pieces-flat.webp" alt="" draggable="false"></button></div>
 <main>
   <h1>Shimul Bepary</h1>
-  <p>You caught my card.</p>
-  <ul><li><a href="https://github.com/ShimulBepary" rel="me"><b>GitHub</b><span>@ShimulBepary</span></a></li><li><a href="https://www.linkedin.com/in/shimulbepary/" rel="me"><b>LinkedIn</b><span>@shimulbepary</span></a></li><li><a href="https://x.com/ShimulBepary" rel="me"><b>X</b><span>@ShimulBepary</span></a></li></ul>
+  <p class="what">UI/UX designer, visual artist</p>
+  <p>You caught my card. <span>Tap it to turn it over.</span></p>
+  <ul><li><a href="https://github.com/ShimulBepary" rel="me"><b>GitHub</b><span>@ShimulBepary</span></a></li><li><a href="https://www.linkedin.com/in/shimulbepary/" rel="me"><b>LinkedIn</b><span>@ShimulBepary</span></a></li><li><a href="https://x.com/ShimulBepary" rel="me"><b>X</b><span>@ShimulBepary</span></a></li></ul>
   <a class="room" href="./">Come into my room</a>
 </main>
 <script type="module">
-import { LINKS } from './me.js'; import { ace, back, heart, W, H, SIDE } from './ace.js';
-const $ = (s) => document.querySelector(s), { sin, cos, min, max, exp, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, card = $('.card'), shade = $('.shade'), deep = $('.deep').getContext('2d'), K = 96;
-document.querySelector('ul').replaceChildren(...LINKS.map((l) => { const a = Object.assign(document.createElement('a'), { href: l.to, rel: 'me' }), li = document.createElement('li'); a.append(Object.assign(document.createElement('b'), { textContent: l.name }), Object.assign(document.createElement('span'), { textContent: l.at })); li.append(a); return li; }));
-// the print and its light, one over the other
-const press = (cv, draw) => { cv.width = W * K; cv.height = H * K; const a = cv.getContext('2d'), lit = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }), l = lit.getContext('2d'); for (const [c, on] of [[a, false], [l, true]]) { c.scale(K, K); draw(c, on); c.setTransform(1, 0, 0, 1, 0, 0); } a.globalCompositeOperation = 'lighter'; a.drawImage(lit, 0, 0); };
-const me = new Image(); me.src = 'assets/portrait.webp'; const seen = me.decode().then(() => me, () => null), front = () => press($('.art'), ace);
-await Promise.race([document.fonts.load('800 20px "JetBrains Mono"').catch(() => 0), new Promise((r) => setTimeout(r, 700))]); front(); seen.then((p) => press($('.back'), (c, on) => back(c, on, p)));
-
-/** The black hole in the heart, seen from look; 0, 0 is its middle. Deep inside it the question mark. */
-function hole(c, t, look) {
-  c.save(); heart(c, SIDE, 0); c.clip(); c.fillStyle = '#000'; c.fillRect(-4, -4, 8, 8); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-  // matter that falls in from the edge
-  for (let i = 0; i < 90; i++) { const r = i * 0.618034 % 1, q = i * 0.4142 % 1, k = (t * (0.10 + 0.12 * r) + q) % 1, d = -0.04 - 1.25 * k * k, a = i * 2.39996 + t * 0.5 + k * 2.4; c.save(); heart(c, SIDE, d); c.setLineDash([0.18 + 0.7 * r * (1 - k), 14]); c.lineDashOffset = -((a / 6.2832 % 1) * 10); c.globalAlpha = (1 - k) ** 2 * (0.25 + 0.6 * r); c.strokeStyle = i % 3 ? '#ff6a3c' : '#ffd0a0'; c.lineWidth = 0.018 + 0.03 * r * (1 - k); c.stroke(); c.restore(); }
-  // the bent light around the shadow, and the disc in front of it
-  const x = look[0] * 0.5, y = look[1] * 0.5, dim = 0.8; { c.save(); c.translate(x, y); c.rotate(-0.32); for (const [w, a] of [[0.5, 0.10], [0.2, 0.25], [0.05, 0.9]]) { c.lineWidth = w; c.globalAlpha = a * dim; c.strokeStyle = '#ffb47a'; c.beginPath(); c.arc(0, 0, 0.72, 0, 7); c.stroke(); c.strokeStyle = '#ff7a45'; c.beginPath(); c.ellipse(0, 0, 1.55, 0.34, 0, 0, 7); c.stroke(); } c.restore(); }
-  c.globalAlpha = 0.95; c.fillStyle = '#fff4e6'; c.shadowColor = '#ffb98a'; c.shadowBlur = 16; c.font = '800 1.15px "JetBrains Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', look[0] * 1.1, look[1] * 1.1 + 0.05);
-  c.restore();
-}
+import { LINKS } from './me.js';
+const W = 6.6, $ = (s) => document.querySelector(s), { sin, cos, min, max, exp, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, card = $('.card'), table = $('.table'), shade = $('.shade');
+const list = $('ul'), fresh = document.createElement('ul'); fresh.append(...LINKS.map((l) => { const a = Object.assign(document.createElement('a'), { href: l.to, rel: 'me' }), li = document.createElement('li'); a.append(Object.assign(document.createElement('b'), { textContent: l.name }), Object.assign(document.createElement('span'), { textContent: l.at })); li.append(a); return li; })); if (fresh.innerHTML !== list.innerHTML) list.replaceChildren(...fresh.children); // written twice only when me.js says something new, else they would start again
+const soon = (p, ms) => Promise.race([p.catch(() => 0), new Promise((r) => setTimeout(r, ms))]); await soon($('.side').decode(), 1500);
 // the throw, in seconds: free fall until LAND, a small jump, then friction brings slide and spin to a stop
-const LAND = 0.42, STOP = 0.62, HOP = 0.17, REST = -0.05; let start = 0, last = 0, asked = 0, flip = 0, flipTo = 0, flipV = 0, hand = null, moved = 0, gyro = [0, 0], base = null; const tilt = [0, 0], push = [0, 0];
+const LAND = 0.42, STOP = 0.62, HOP = 0.17, REST = -0.05; let start = 0, last = 0, asked = 0, flip = 0, flipTo = 0, flipV = 0, spring = [130, 15], hand = null, moved = 0, pace = 0, pieces = null, born = 0, seen = true, gyro = [0, 0], base = null; const tilt = [0, 0], push = [0, 0];
 const slide = (t) => { const far = 2 * LAND / STOP; return t < LAND ? 1 + far * (1 - t / LAND) : (1 - clamp((t - LAND) / STOP)) ** 2; };      // 1 where it lands, 0 where it stays
 const again = () => { asked ||= requestAnimationFrame(frame); };      // never two at once
 function frame(now) {
   asked = 0;
-  start ||= now; const t = calm ? 9 : (now - start) / 1000, dt = min(0.05, (now - last) / 1000 || 0.016); last = now; const k = t < LAND ? (t / LAND) ** 2 : 1, hop = t > LAND && t < LAND + HOP ? 4 * (t - LAND) / HOP * (1 - (t - LAND) / HOP) : 0, up = 1 - k, s = slide(t), z = 620 * up + 26 * hop, w = card.offsetWidth;
-  const to = hand ? push : gyro; for (const i of [0, 1]) tilt[i] += (to[i] - tilt[i]) * (1 - exp(-dt * (hand ? 18 : 6))); flipV += ((flipTo - flip) * 130 - 15 * flipV) * dt; flip = calm ? flipTo : flip + flipV * dt; const lift = Math.abs(sin(flip * PI)) * w * 0.5, turn = REST + s * 2.6, wob = up + hop * 0.12;
-  card.style.transform = `translate3d(${(s * w * 0.42).toFixed(1)}px, ${(-s * w * 0.55).toFixed(1)}px, ${(z + lift).toFixed(1)}px) rotateZ(${turn.toFixed(3)}rad) rotateX(${(tilt[1] + 0.8 * wob * cos(t * 13)).toFixed(3)}rad) rotateY(${(tilt[0] + flip * PI + 0.7 * wob * sin(t * 11)).toFixed(3)}rad)`; card.classList.add('in');
-  const h = (z + lift) / 620; shade.style.transform = `translate(${(s * w * 0.42 + 6 + h * 60).toFixed(1)}px, ${(-s * w * 0.55 + 9 + h * 90).toFixed(1)}px) rotate(${turn.toFixed(3)}rad)`; shade.style.filter = `blur(${(9 + h * 46).toFixed(1)}px)`; shade.style.opacity = (0.75 * (1 - 0.8 * clamp(h))).toFixed(2);
-  const sx = clamp(tilt[0] * 1.6 + (calm ? 0 : 0.10 * sin(t * 0.8)), -1, 1), sy = clamp(tilt[1] * 1.6, -1, 1); card.style.setProperty('--sx', sx.toFixed(3)); card.style.setProperty('--sy', sy.toFixed(3)); deep.setTransform(50, 0, 0, 50, 150, 150); deep.clearRect(-4, -4, 8, 8); hole(deep, calm ? 5 : t, [-tilt[0] * 1.5, -tilt[1] * 1.5]); if (!calm || hand || flip !== flipTo || Math.abs(tilt[0]) + Math.abs(tilt[1]) > 0.002) again();
+  start ||= now; const t = calm ? 9 : (now - start) / 1000, dt = min(0.05, (now - last) / 1000 || 0.016); last = now; const k = t < LAND ? (t / LAND) ** 2 : 1, hop = t > LAND && t < LAND + HOP ? 4 * (t - LAND) / HOP * (1 - (t - LAND) / HOP) : 0, up = 1 - k, s = slide(t), w = card.offsetWidth, paper = (1 + cos(flip * PI)) / 2, big = 1 + paper * (clamp(0.86 * table.clientWidth / (1.288 * w), 1, 1.3) - 1), z = 620 * up + 26 * hop + 832 * (1 - 1 / big);
+  const wide = pieces ? 0.45 + 0.85 * paper : 1, /* 1 the card, 0 Shimul, who only makes sense from the front */ to = hand ? push : base || calm ? gyro : [0.17 * wide * sin(t * 0.9), 0.07 * sin(t * 0.63)]; /* no tilt from the phone (iPhones ask first): it sways by itself */ for (const i of [0, 1]) tilt[i] += (to[i] - tilt[i]) * (1 - exp(-dt * (hand ? 18 : 6))); if (!hand) flipV += ((flipTo - flip) * spring[0] - spring[1] * flipV) * dt; flip = hand ? flip : calm ? flipTo : flip + flipV * dt; const lift = Math.abs(sin(flip * PI)) * w * 0.15, turn = REST + s * 2.6, wob = up + hop * 0.12;
+  const lean = tilt[1] + 0.8 * wob * cos(t * 13), side = tilt[0] + flip * PI + 0.7 * wob * sin(t * 11), cm = w / W; if (pieces) pieces.draw({ x: s * w * 0.42 / cm, y: -s * w * 0.55 / cm, z: (z + lift) / cm, turn, rx: lean, ry: side, t: calm ? 5 : t, open: calm ? 1 : clamp((t - (born ||= t)) / 1.2) });
+  card.style.transform = `translate3d(${(s * w * 0.42).toFixed(1)}px, ${(-s * w * 0.55).toFixed(1)}px, ${(z + lift).toFixed(1)}px) rotateZ(${turn.toFixed(3)}rad) rotateX(${lean.toFixed(4)}rad) rotateY(${side.toFixed(4)}rad)`; card.classList.add('in');
+  const h = (620 * up + 26 * hop + lift) / 620; shade.style.transform = `translate(${(s * w * 0.42 + 6 + h * 60).toFixed(1)}px, ${(-s * w * 0.55 + 9 + h * 90).toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scale(${(max(0.12, Math.abs(cos(side))) * 1.26 * big).toFixed(3)}, ${(0.58 * big).toFixed(3)})`; shade.style.filter = `blur(${(9 + h * 46).toFixed(1)}px)`; shade.style.opacity = (0.75 * paper * (1 - 0.8 * clamp(h))).toFixed(2);
+  if (!calm || hand || flip !== flipTo || Math.abs(flipV) > 0.001 || Math.abs(tilt[0]) + Math.abs(tilt[1]) > 0.002) if (seen) again();
 }
-$('ul').classList.add('deal'); again();
-// a finger or the phone itself tilts it, a tap turns it over
-card.addEventListener('pointerdown', (e) => { hand = [e.clientX, e.clientY]; moved = 0; card.setPointerCapture(e.pointerId); }); card.addEventListener('pointermove', (e) => { if (!hand) return; const x = e.clientX - hand[0], y = e.clientY - hand[1]; moved = max(moved, hypot(x, y)); push[0] = clamp(x * 0.007, -0.7, 0.7); push[1] = clamp(-y * 0.007, -0.6, 0.6); again(); });
-for (const n of ['pointerup', 'pointercancel']) card.addEventListener(n, () => { hand = null; push.fill(0); again(); }); card.addEventListener('click', () => { if (moved > 8) { moved = 0; return; } flipTo = 1 - flipTo; again(); });
+again(); new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) again(); }).observe($('.table')); // it rests while it is scrolled away
+// once it lies there, the real thing: the card breaks into pieces, and the pieces are Shimul. Where it cannot be drawn, its two pictures stay.
+const lite = navigator.connection?.saveData, kit = lite ? null : import('./pieces.js'); kit?.catch(() => 0); setTimeout(async () => { try {
+  if (lite) return; const cv = $('.gl'), g = await (await kit).Pieces(cv), fit = () => { g.size(cv.clientWidth, cv.clientHeight, parseFloat(getComputedStyle($('.table')).perspective), card.offsetWidth / W, devicePixelRatio < 2 ? devicePixelRatio * 2 : 2.5) /* fine edges need more dots than a laptop has */; again(); };
+  fit(); addEventListener('resize', fit); pieces = g; document.documentElement.classList.add('solid'); cv.addEventListener('webglcontextlost', () => { pieces = null; document.documentElement.classList.remove('solid'); again(); }); again();
+  if (!calm) setTimeout(() => { if (flipTo || hand || moved) return; spring = [24, 8.4]; flipTo = 1; again(); }, 1700); // it shows its other side once by itself
+} catch (e) { console.warn('The card stays flat:', e); } }, calm ? 0 : 1150);
+// a finger spins it like a thing on a table, a tap turns it over; when it is let go it comes to rest on the side it was turning to
+card.addEventListener('pointerdown', (e) => { hand = [e.clientX, e.clientY, e.timeStamp]; moved = pace = 0; push.fill(0); flip += tilt[0] / PI; tilt[0] = 0; card.setPointerCapture(e.pointerId); }); card.addEventListener('pointermove', (e) => { if (!hand) return; const x = e.clientX - hand[0], y = e.clientY - hand[1], far = pieces ? x * 0.0105 : clamp(x * 0.007, -0.7, 0.7), dt = max(8, e.timeStamp - hand[2]) / 1000; hand[2] = e.timeStamp; pace += ((far - push[0]) / dt - pace) * 0.35; moved = max(moved, hypot(x, y)); push[0] = far; push[1] = clamp(-y * 0.006, -0.45, 0.45); again(); });
+for (const n of ['pointerup', 'pointercancel']) card.addEventListener(n, (e) => { if (!hand) return; if (e.timeStamp - hand[2] > 90) pace = 0; hand = null; if (pieces && moved > 8) { flip += tilt[0] / PI; tilt[0] = 0; flipV = clamp(pace / PI, -5, 5); flipTo = Math.round(flip + flipV * 0.2); spring = [60, 11]; } push.fill(0); again(); }); card.addEventListener('click', () => { if (moved > 8) { moved = 0; return; } spring = [130, 15]; flipTo++; again(); });
 if (!calm) addEventListener('deviceorientation', (e) => { if (e.gamma === null) return; base ??= [e.gamma, e.beta]; base[0] += (e.gamma - base[0]) * 0.01; base[1] += (e.beta - base[1]) * 0.01; gyro = [clamp((e.gamma - base[0]) * 0.014, -0.45, 0.45), clamp((base[1] - e.beta) * 0.014, -0.45, 0.45)]; });
 </script>
 </body>
