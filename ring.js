@@ -1,37 +1,45 @@
-// What happens when the pieces of the card touch: a piece lights up and rings. When they are all back, a wave of light runs out from the "?".
-// The light is always there; the sound only after a tap, and never when it is switched off. Every sound is worked out once here, so nothing is loaded and playing costs almost nothing.
-const RATE = 44100, { sin, exp, min, max, abs, PI, floor, random, hypot } = Math, make = (secs, f) => { const d = new Float32Array(floor(secs * RATE)), end = 0.02 * RATE; for (let i = 0; i < d.length; i++) d[i] = f(i / RATE) * min(1, i / 30) * min(1, (d.length - i) / end); return d; };
-/** Noise through two simple filters: what is left lies between low and high (Hz). */
-const air = (low, high) => { let a = 0, b = 0; const ka = 1 - exp(-2 * PI * high / RATE), kb = 1 - exp(-2 * PI * low / RATE); return () => { a += (random() * 2 - 1 - a) * ka; b += (a - b) * kb; return (a - b) * 1.6; }; };
-/** Adds a tone that dies away. Each value follows from the two before it, which is some thirty times quicker than asking for a sine. */
-const strike = (d, f, v, die, ph = 0) => { const w = 2 * PI * f / RATE, r = exp(-1 / (die * RATE)), c = 2 * r * Math.cos(w), rr = r * r, n = min(d.length, floor(die * 9 * RATE)), end = 0.02 * RATE; let y2 = v * sin(ph - 2 * w) / rr, y1 = v * sin(ph - w) / r; for (let i = 0; i < n; i++) { const y = c * y1 - rr * y2; y2 = y1; y1 = y; d[i] += y * min(1, i / 30) * min(1, (d.length - i) / end); } };
-const SCALE = [587.3, 659.3, 880, 987.8, 1174.7, 1318.5, 1760, 1975.5, 2349.3, 2637]; // D E A B: every mix of them sounds right, and it is the key of the room
-/** Small tiles of glass: four tones that do not fit each other, the high ones die first, each is two that beat slowly. one: the pieces, low to high; all: they are back together. */
-function glass() {
-  const tile = (f, long, v) => { const n = air(2500, 9000), d = make(long * 3, (t) => (t < 0.02 ? n() * 0.5 * v * exp(-t / 0.0025) : 0)); for (const [k, a, die] of [[1, 1, 1], [2.756, 0.42, 0.36], [5.404, 0.2, 0.14], [8.93, 0.08, 0.06]]) if (f * k < 15000) { strike(d, f * k, 0.5 * v * a, die * long); strike(d, f * k * 1.0017, 0.3 * v * a, die * long, random() * 6); } return d; };
-  const one = SCALE.map((f) => tile(f, 0.34 * (880 / f) ** 0.45, 0.5 * (880 / f) ** 0.5)), deep = make(0.9, (t) => 0.5 * sin(2 * PI * (146.8 * t - 6 * exp(-t * 30) / 30)) * exp(-t / 0.2) + 0.2 * sin(2 * PI * 293.7 * t) * exp(-t / 0.3));
-  return { one, all: [[deep, 0, 0.9], [one[0], 0, 0.8], [one[2], 0.03, 0.75], [one[4], 0.06, 0.7], [one[5], 0.1, 0.6], [one[8], 0.16, 0.45]] };
+// What the card does to the ear and to the light. The sound falls apart with the card and comes together with it.
+// The light is always there: pieces that meet light up, and when all are back a wave of light runs out from the "?". The sound comes only after a tap, and never when it is switched off. It is worked out here, so nothing is loaded.
+const { exp, min, max, abs, floor, random } = Math;
+/** A dark hall. */
+const hall = (c, long, to) => { const n = c.createConvolver(), R = c.sampleRate, b = c.createBuffer(2, floor(long * 3 * R), R); for (const k of [0, 1]) { const d = b.getChannelData(k); let soft = 0; for (let i = 0; i < d.length; i++) { const t = i / R; soft += (random() * 2 - 1 - soft) * (0.10 + 0.25 * exp(-t / 0.2)); d[i] = soft * exp(-t / long) * min(1, t / 0.012, (d.length - i) / R / 0.3); } } n.buffer = b; n.connect(to); return n; };
+const gain = (c, v, ...to) => { const g = c.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; }, low = (c, f, q, to) => { const n = c.createBiquadFilter(); n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
+/** One falling tone: the body of a drum or of a bass. */
+const fall = (c, t, from, to, quick, v, die, out) => { const o = c.createOscillator(), g = gain(c, 0, out); o.frequency.setValueAtTime(from, t); o.frequency.setTargetAtTime(to, t, quick); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.012, die); o.connect(g); o.start(t); o.stop(t + die * 8); };
+/** The card is a chord of six notes. Broken, every note drifts away on its own; whole, they lock into the next chord of a small tune. */
+function tune(c, out) {
+  const CHORDS = [[73.4, 146.8, 174.6, 220, 261.6, 329.6, 440], [58.3, 116.5, 174.6, 220, 293.7, 349.2, 440], [87.3, 130.8, 174.6, 220, 261.6, 329.6, 392], [65.4, 130.8, 164.8, 196, 293.7, 329.6, 392]], TOP = [440, 587.3, 523.3, 659.3], DRIFT = [-700, 500, -400, 800, -900, 600];
+  const far = hall(c, 0.55, out), amp = gain(c, 0, out, gain(c, 0.55, far)), one = low(c, 300, 0.9, amp), two = low(c, 300, 0.5, one), notes = CHORDS[0].slice(1).map((f, i) => [-7, 7].map((off, k) => { const o = c.createOscillator(), p = c.createStereoPanner(), g = gain(c, [0.10, 0.13, 0.15, 0.15, 0.13, 0.09][i], p); p.pan.value = (k ? 1 : -1) * 0.5; p.connect(two); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = off; o.connect(g); o.start(); return [o, off]; }));
+  const bell = gain(c, 1, out, gain(c, 0.5, far)); let at = -1; const cut = (f, t, slow) => [one, two].forEach((n) => n.frequency.setTargetAtTime(f, t, slow)), clear = (t) => [amp.gain, one.frequency, two.frequency].forEach((p) => p.cancelScheduledValues(t));
+  return {
+    part(t) { at = (at + 1) % 4; clear(t); notes.forEach((pair, i) => pair.forEach(([o]) => o.frequency.setTargetAtTime(CHORDS[at][i + 1], t, 0.05))); },
+    loose(t, burst, wind) { notes.forEach((pair, i) => pair.forEach(([o, off]) => o.detune.setTargetAtTime(off + DRIFT[i] * min(1, burst * 1.3), t, 0.02))); amp.gain.setTargetAtTime(0.5 * min(1, burst * 2.2), t, 0.04); cut(480 + 800 * wind, t, 0.05); },
+    whole(t) { clear(t); notes.forEach((pair) => pair.forEach(([o, off]) => o.detune.setTargetAtTime(off, t, 0.012))); amp.gain.setTargetAtTime(0.9, t, 0.012); amp.gain.setTargetAtTime(0, t + 0.14, 0.5); cut(2300, t, 0.014); cut(520, t + 0.08, 0.4); fall(c, t, 140, CHORDS[at][0], 0.02, 0.17, 0.26, out); [[1, 0.13, 0.3], [2, 0.03, 0.12], [3, 0.012, 0.05]].forEach(([k, v, die]) => fall(c, t + 0.02, TOP[at] * k, TOP[at] * k, 1, v, die, bell)); },
+    fade(t) { clear(t); amp.gain.setTargetAtTime(0, t, 0.08); },
+    hush(t) { amp.gain.cancelScheduledValues(0); amp.gain.setValueAtTime(0, t); },
+  };
 }
 export function Ring() {
-  let ctx = null, out, hall, k, muted = false, was = 0, peak = 0, wave = 9, next = 0, live = 0; const sparks = new Float32Array(16), store = new Map();
-  const open = (c) => { k ??= glass(); const press = c.createDynamicsCompressor(), wet = c.createGain(), echo = c.createConvolver(), tail = c.createBuffer(2, floor(c.sampleRate * 1.3), c.sampleRate); for (const ch of [0, 1]) { const n = air(300, 4200), d = tail.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = n() * exp(-i / c.sampleRate / 0.3) * min(1, i / 400); } echo.buffer = tail; out = c.createGain(); hall = c.createGain(); wet.gain.value = 0.5; press.threshold.value = -14; press.ratio.value = 4; out.connect(press); hall.connect(echo).connect(wet).connect(press); press.connect(c.destination); ctx = c; };
-  const sound = (data, t, v, pan = 0, speed = 1) => { if (!store.has(data)) { const b = ctx.createBuffer(1, data.length, RATE); b.copyToChannel(data, 0); store.set(data, b); } const n = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); n.buffer = store.get(data); n.playbackRate.value = speed; g.gain.value = v; p.pan.value = pan; n.connect(g).connect(p); p.connect(out); p.connect(hall); live++; n.onended = () => live--; n.start(t); };
-  const play = { one: (t, i, v, pan, speed) => sound(k.one[i], t, v, pan, speed), all: (t, v) => k.all.forEach(([d, after, a]) => sound(d, t + after, a * v)) };
-  const say = (name, ...args) => { if (ctx && !muted && ctx.state === 'running') try { play[name](ctx.currentTime + 0.01, ...args); } catch (e) { muted = true; console.warn('The card falls silent:', e); } };
-  const touch = (i, v, pan) => { sparks[next * 2] = random(); sparks[next * 2 + 1] = min(1, 0.45 + v); next = (next + 1) % 8; if (live < 40) say('one', max(0, min(9, floor(i))), v, max(-0.8, min(0.8, pan)), 0.997 + 0.006 * random()); };
+  let ctx = null, play, woken = false, muted = false, broken = false, was = 0, turned = 0, wind = 0, peak = 0, wave = 9, next = 0, owed = 0; const sparks = new Float32Array(16);
+  const open = (c) => { const press = c.createDynamicsCompressor(), end = gain(c, 0.8, c.destination); press.threshold.value = -12; press.ratio.value = 3; press.attack.value = 0.004; press.connect(end); play = tune(c, press); ctx = c; }, build = () => ctx || open(new (window.AudioContext || window.webkitAudioContext)());
+  const sleep = () => { if (!ctx) return; broken = false; owed = 0; play.hush(ctx.currentTime); ctx.suspend(); }; // or a chord cut short would come back on waking
+  const spark = () => { sparks[next * 2] = random(); sparks[next * 2 + 1] = 0.55 + 0.2 * random(); next = (next + 1) % 8; };
+  const sound = (burst, now) => { const t = ctx.currentTime; if (owed > 0) { owed = 0; if (!broken && burst < 0.1) { play.part(t); play.whole(t); return; } } if (burst > 0.1 && !broken) { broken = true; play.part(t); } if (!broken) return; if (now) { broken = false; play.whole(t); } else if (burst < 0.05) { broken = false; play.fade(t); } else play.loose(t, burst, wind); };
   return {
-    get on() { return !!ctx && !muted; },
+    get on() { return woken && !muted; },
+    /** Builds it ahead, silent and asleep: on a slow phone the first tap would stop the page for half a second. */
+    warm() { if (!ctx) try { build(); ctx.suspend(); } catch { /* wake() says so */ } },
     /** Only from a tap or a key: browsers, and manners. -> whether this browser can sound at all */
-    wake() { try { if (!ctx) open(new (window.AudioContext || window.webkitAudioContext)()); if (!muted && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => 0); } catch (e) { ctx = null; console.warn('The card stays silent:', e); } return !!ctx; },
-    /** Works the sounds out ahead, so that the first tap does not stutter. */
-    warm() { k ??= glass(); },
-    mute(yes) { muted = yes; if (yes) ctx?.suspend(); }, rest() { ctx?.suspend(); },
-    /** Every picture: how far the card is broken up (0 to 1), how fast the loose pieces slide, which way the card looks. -> the light on the pieces */
-    feel(burst, slide, side, dt) {
-      const d = burst - was, back = d < 0; was = burst; peak = max(peak, burst); for (let i = 0; i < 8; i++) sparks[i * 2 + 1] *= exp(-dt * 7); wave += dt * 9;
-      for (let n = min(3, abs(d) * (back ? 44 : 32)); n > 0; n--) if (random() < n) touch((back ? (1 - burst) * 8 : 7 - burst * 5) + random() * 3 - 0.5, 0.10 + 0.16 * random(), (random() - 0.5) * 1.4); // coming back they climb
-      if (burst < 0.2 && random() < max(0, slide - 0.25) * dt * 11) touch(4 + side * 8 + random() * 3 - 1.5, min(0.3, 0.08 + slide * 0.06), side * 1.5); // the loose ones, when the phone tips
-      if (peak > 0.35 && burst < 0.05) { peak = 0; if (wave > 4.5) { wave = 0; say('all', 0.55); } } // at most twice a second
+    wake() { try { build(); woken = true; if (!muted && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => 0); } catch (e) { ctx = null; woken = false; console.warn('The card stays silent:', e); } return !!ctx; },
+    mute(yes) { muted = yes; if (yes) sleep(); }, rest: sleep,
+    /** Every picture: how far the card is broken up (0 to 1), how fast the loose pieces slide, how far the card has turned (radians). -> the light on the pieces */
+    feel(burst, slide, turn, dt) {
+      const d = burst - was, v = abs(turn - turned) / max(dt, 0.004); was = burst; turned = turn; peak = max(peak, burst); wave += dt * 9; for (let i = 0; i < 8; i++) sparks[i * 2 + 1] *= exp(-dt * 7);
+      for (let n = min(3, abs(d) * 40); n > 0; n--) if (random() < n) spark(); if (burst < 0.2 && random() < max(0, slide - 0.25) * dt * 11) spark();
+      wind += (min(1, max(0, v - 2) / 12 + abs(d) / max(dt, 0.004) / 9) - wind) * min(1, dt * 14);
+      const whole = peak > 0.35 && burst < 0.05, now = whole && wave > 4.5; if (whole) peak = 0; if (now) wave = 0; // at most twice a second
+      owed = now && woken && !muted ? 0.5 : owed - dt; // waking up can take longer than the first turn: its chord then comes a moment late
+      if (woken && !muted && ctx.state === 'running') try { sound(burst, now); } catch (e) { muted = true; ctx.suspend(); console.warn('The card falls silent:', e); }
       return { sparks, wave: [wave, wave < 9 ? exp(-wave * 0.28) : 0] };
     },
   };
