@@ -25,6 +25,7 @@ body { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; justify-
 /* the two pictures are the card for the first second, and for browsers without 3D; then the real thing (pieces.js) is there and they fade */
 .gl { position: absolute; top: -9rem; left: 50%; width: min(100%, 46rem); height: calc(100% + 18rem); translate: -50%; pointer-events: none; visibility: hidden; }
 .solid .gl { visibility: visible; } .solid .side { opacity: 0; }
+[hidden] { display: none !important; } .sound { position: absolute; top: max(.25rem, env(safe-area-inset-top)); right: .5rem; z-index: 1; min-height: 2.75rem; padding: 0 .75rem; border: 0; background: none; color: #a9b8dc; font: inherit; font-size: .875rem; cursor: pointer; } .sound:hover { color: #f3ead6; }
 .shade { position: absolute; width: var(--w); aspect-ratio: 6.6 / 9.24; background: #000; opacity: 0; }
 main { position: relative; width: min(26rem, 100%); padding: 0 1.25rem max(1.5rem, env(safe-area-inset-bottom)); }
 h1 { font-size: 1.75rem; line-height: 1.2; text-align: center; } main p { text-align: center; color: #a9b8dc; margin-top: .25rem; text-wrap: balance; } main .what { color: inherit; } main p span { display: inline-block; }
@@ -49,7 +50,7 @@ html:not(.js) .table { display: none; } html:not(.js) body { align-content: cent
 </style>
 </head>
 <body>
-<div class="table"><div class="shade"></div><canvas class="gl" aria-hidden="true"></canvas><button class="card" type="button" aria-label="Turn the card over"><img class="side" src="assets/pieces-card.webp" alt="" draggable="false"><img class="side me" src="assets/pieces-flat.webp" alt="" draggable="false"></button></div>
+<div class="table"><div class="shade"></div><canvas class="gl" aria-hidden="true"></canvas><button class="card" type="button" aria-label="Turn the card over"><img class="side" src="assets/pieces-card.webp" alt="" draggable="false"><img class="side me" src="assets/pieces-flat.webp" alt="" draggable="false"></button><button class="sound" type="button" hidden>Sound off</button></div>
 <main>
   <h1>Shimul Bepary</h1>
   <p class="what">UI/UX designer, visual artist</p>
@@ -58,12 +59,12 @@ html:not(.js) .table { display: none; } html:not(.js) body { align-content: cent
   <a class="room" href="./">Come into my room</a>
 </main>
 <script type="module">
-import { LINKS } from './me.js';
+import { LINKS } from './me.js'; import { Ring } from './ring.js';
 const W = 6.6, $ = (s) => document.querySelector(s), { sin, cos, min, max, exp, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, card = $('.card'), table = $('.table'), shade = $('.shade');
 const list = $('ul'), fresh = document.createElement('ul'); fresh.append(...LINKS.map((l) => { const a = Object.assign(document.createElement('a'), { href: l.to, rel: 'me' }), li = document.createElement('li'); a.append(Object.assign(document.createElement('b'), { textContent: l.name }), Object.assign(document.createElement('span'), { textContent: l.at })); li.append(a); return li; })); if (fresh.innerHTML !== list.innerHTML) list.replaceChildren(...fresh.children); // written twice only when me.js says something new, else they would start again
 const soon = (p, ms) => Promise.race([p.catch(() => 0), new Promise((r) => setTimeout(r, ms))]); await soon($('.side').decode(), 1500);
 // the throw, in seconds: free fall until LAND, a small jump, then friction brings slide and spin to a stop
-const LAND = 0.42, STOP = 0.62, HOP = 0.17, REST = -0.05; let start = 0, last = 0, asked = 0, flip = 0, flipTo = 0, flipV = 0, spring = [130, 15], hand = null, moved = 0, pace = 0, pieces = null, born = 0, seen = true, phone = null, jolt = 0, shock = 0; const tilt = [0, 0, 0], speed = [0, 0, 0], push = [0, 0], pull = [0, 0, 0], swing = [0, 0, 0], fall = [0, 0, 0];
+const LAND = 0.42, STOP = 0.62, HOP = 0.17, REST = -0.05; let start = 0, last = 0, asked = 0, flip = 0, flipTo = 0, flipV = 0, spring = [130, 15], hand = null, moved = 0, pace = 0, pieces = null, born = 0, seen = true, phone = null, jolt = 0, shock = 0; const ring = Ring(); let light; const tilt = [0, 0, 0], speed = [0, 0, 0], push = [0, 0], pull = [0, 0, 0], swing = [0, 0, 0], fall = [0, 0, 0];
 const slide = (t) => { const far = 2 * LAND / STOP; return t < LAND ? 1 + far * (1 - t / LAND) : (1 - clamp((t - LAND) / STOP)) ** 2; };      // 1 where it lands, 0 where it stays
 // The phone in the hand. The card keeps its place in the room while the phone turns around it, and slowly comes back to face the eye.
 // Everything is counted from "home", how the phone was held a moment ago, as one turn in space: single angles jump when a phone is held upright.
@@ -85,7 +86,7 @@ function frame(now) {
   start ||= now; const t = calm ? 9 : (now - start) / 1000, dt = min(0.05, (now - last) / 1000 || 0.016); if (phone && now - last > 400) phone.home = phone.q; last = now; /* after a pause the phone may be held in another way */ const k = t < LAND ? (t / LAND) ** 2 : 1, hop = t > LAND && t < LAND + HOP ? 4 * (t - LAND) / HOP * (1 - (t - LAND) / HOP) : 0, up = 1 - k, s = slide(t), w = card.offsetWidth, paper = (1 + cos(flip * PI)) / 2, big = 1 + paper * (clamp(0.86 * table.clientWidth / (1.288 * w), 1, 1.3) - 1), z = 620 * up + 26 * hop + 832 * (1 - 1 / big);
   const wide = pieces ? 0.45 + 0.85 * paper : 1, /* 1 the card, 0 Shimul, who only makes sense from the front */ by = phone ? held(now, dt) : null, to = hand ? [...push, 0] : by ?? (calm ? [0, 0, 0] : [0.17 * wide * sin(t * 0.9), 0.07 * sin(t * 0.63), 0]); /* nobody moves it: it sways by itself */ for (const i of [0, 1, 2]) if (by && !hand) { speed[i] += ((to[i] - tilt[i]) * 260 - 22 * speed[i]) * dt; tilt[i] += speed[i] * dt; } else { speed[i] = 0; tilt[i] += (to[i] - tilt[i]) * (1 - exp(-dt * (hand ? 18 : 6))); }
   if (phone) { for (const i of [0, 1, 2]) { swing[i] += ((fall[i] - pull[i]) * 40 - 5 * swing[i]) * dt; pull[i] += swing[i] * dt; } jolt *= exp(-dt * 2.5); shock += (jolt - shock) * (1 - exp(-dt * 12)); } if (!hand) flipV += ((flipTo - flip) * spring[0] - spring[1] * flipV) * dt; flip = hand ? flip : calm ? flipTo : flip + flipV * dt; const lift = Math.abs(sin(flip * PI)) * w * 0.15, turn = REST + s * 2.6 + tilt[2], wob = up + hop * 0.12;
-  const lean = tilt[1] + 0.8 * wob * cos(t * 13), side = tilt[0] + flip * PI + 0.7 * wob * sin(t * 11), cm = w / W; if (pieces) pieces.draw({ x: s * w * 0.42 / cm, y: -s * w * 0.55 / cm, z: (z + lift) / cm, turn, rx: lean, ry: side, t: calm ? 5 : t, open: calm ? 1 : clamp((t - (born ||= t)) / 1.2), pull, jolt: shock });
+  const lean = tilt[1] + 0.8 * wob * cos(t * 13), side = tilt[0] + flip * PI + 0.7 * wob * sin(t * 11), cm = w / W; if (pieces) { const broken = pieces.draw({ light, x: s * w * 0.42 / cm, y: -s * w * 0.55 / cm, z: (z + lift) / cm, turn, rx: lean, ry: side, t: calm ? 5 : t, open: calm ? 1 : clamp((t - (born ||= t)) / 1.2), pull, jolt: shock }); light = calm ? undefined : ring.feel(broken, phone ? 0.6 * hypot(...swing) + 1.3 * hypot(...speed) : 0, tilt[0], dt); }
   card.style.transform = `translate3d(${(s * w * 0.42).toFixed(1)}px, ${(-s * w * 0.55).toFixed(1)}px, ${(z + lift).toFixed(1)}px) rotateZ(${turn.toFixed(3)}rad) rotateX(${lean.toFixed(4)}rad) rotateY(${side.toFixed(4)}rad)`; card.classList.add('in');
   const h = (620 * up + 26 * hop + lift) / 620; shade.style.transform = `translate(${(s * w * 0.42 + 6 + h * 60).toFixed(1)}px, ${(-s * w * 0.55 + 9 + h * 90).toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scale(${(max(0.12, Math.abs(cos(side))) * 1.26 * big).toFixed(3)}, ${(0.58 * big).toFixed(3)})`; shade.style.filter = `blur(${(9 + h * 46).toFixed(1)}px)`; shade.style.opacity = (0.75 * paper * (1 - 0.8 * clamp(h))).toFixed(2);
   if (!calm || hand || flip !== flipTo || Math.abs(flipV) > 0.001 || Math.abs(tilt[0]) + Math.abs(tilt[1]) > 0.002) if (seen) again();
@@ -94,12 +95,15 @@ again(); new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) 
 // once it lies there, the real thing: the card breaks into pieces, and the pieces are Shimul. Where it cannot be drawn, its two pictures stay.
 const lite = navigator.connection?.saveData, kit = lite ? null : import('./pieces.js'); kit?.catch(() => 0); setTimeout(async () => { try {
   if (lite) return; const cv = $('.gl'), g = await (await kit).Pieces(cv), fit = () => { g.size(cv.clientWidth, cv.clientHeight, parseFloat(getComputedStyle($('.table')).perspective), card.offsetWidth / W, devicePixelRatio < 2 ? devicePixelRatio * 2 : 2.5) /* fine edges need more dots than a laptop has */; again(); };
-  fit(); addEventListener('resize', fit); pieces = g; document.documentElement.classList.add('solid'); cv.addEventListener('webglcontextlost', () => { pieces = null; document.documentElement.classList.remove('solid'); again(); }); again();
+  fit(); addEventListener('resize', fit); pieces = g; document.documentElement.classList.add('solid'); cv.addEventListener('webglcontextlost', () => { $('.sound').hidden = true; pieces = null; document.documentElement.classList.remove('solid'); again(); }); again();
+  if (!calm) setTimeout(() => ring.warm(), 500);
   if (!calm) setTimeout(() => { if (flipTo || hand || moved) return; spring = [24, 8.4]; flipTo = 1; again(); }, 1700); // it shows its other side once by itself
 } catch (e) { console.warn('The card stays flat:', e); } }, calm ? 0 : 1150);
 // a finger spins it like a thing on a table, a tap turns it over; when it is let go it comes to rest on the side it was turning to
 card.addEventListener('pointerdown', (e) => { hand = [e.clientX, e.clientY, e.timeStamp]; moved = pace = 0; push.fill(0); flip += tilt[0] / PI; tilt[0] = 0; card.setPointerCapture(e.pointerId); }); card.addEventListener('pointermove', (e) => { if (!hand) return; const x = e.clientX - hand[0], y = e.clientY - hand[1], far = pieces ? x * 0.0105 : clamp(x * 0.007, -0.7, 0.7), dt = max(8, e.timeStamp - hand[2]) / 1000; hand[2] = e.timeStamp; pace += ((far - push[0]) / dt - pace) * 0.35; moved = max(moved, hypot(x, y)); push[0] = far; push[1] = clamp(-y * 0.006, -0.45, 0.45); again(); });
 for (const n of ['pointerup', 'pointercancel']) card.addEventListener(n, (e) => { if (!hand) return; if (e.timeStamp - hand[2] > 90) pace = 0; hand = null; if (pieces && moved > 8) { flip += tilt[0] / PI; tilt[0] = 0; flipV = clamp(pace / PI, -5, 5); flipTo = Math.round(flip + flipV * 0.2); spring = [60, 11]; } push.fill(0); again(); }); card.addEventListener('click', () => { if (moved > 8) { moved = 0; return; } spring = [130, 15]; flipTo++; again(); });
+// it rings from the first tap on, until somebody switches it off
+if (!calm) { const b = $('.sound'), wake = () => { b.hidden = !pieces || !ring.wake(); b.textContent = ring.on ? 'Sound off' : 'Sound on'; }; card.addEventListener('click', wake); b.addEventListener('click', () => { ring.mute(ring.on); wake(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) ring.rest(); else if (ring.on) ring.wake(); }); }
 // turning the phone: most phones just tell, an iPhone stays silent until the visitor says yes, and may only be asked after a tap
 if (!calm && globalThis.DeviceOrientationEvent && matchMedia('(hover: none) and (pointer: coarse)').matches) { // only what is held in a hand: some laptops have the same sensors
   const TAP = $('.hint').textContent, tell = (text) => { $('.hint').textContent = text; };
@@ -107,7 +111,7 @@ if (!calm && globalThis.DeviceOrientationEvent && matchMedia('(hover: none) and 
   const shaken = ({ acceleration: a }) => { const hard = hypot(a?.x ?? 0, a?.y ?? 0, a?.z ?? 0); if (hard > 11) jolt = min(0.6, jolt + (hard - 11) * 0.02); };
   const listen = () => { for (const [name, f] of [['deviceorientation', turned], ['devicemotion', shaken]]) { removeEventListener(name, f); addEventListener(name, f); } }; listen();
   if (DeviceOrientationEvent.requestPermission) {
-    tell('Tap it, then turn your phone.'); const ask = () => { if (phone) return card.removeEventListener('click', ask); DeviceOrientationEvent.requestPermission().then((answer) => { card.removeEventListener('click', ask); if (answer === 'granted') listen(); else tell(TAP); }, () => 0); }; card.addEventListener('click', ask);
+    tell('Tap it, then turn your phone.'); const ask = () => { if (phone) return card.removeEventListener('click', ask); DeviceOrientationEvent.requestPermission().then((answer) => { card.removeEventListener('click', ask); if (ring.on) ring.wake(); /* the question may have stopped the sound */ if (answer === 'granted') listen(); else tell(TAP); }, () => 0); }; card.addEventListener('click', ask);
   }
 }
 </script>
