@@ -1,10 +1,11 @@
 // Quiet sounds of a room at night, made here without files, and the songs of songs.js. Off until the visitor asks for them.
+import { tune } from './ring.js';
 import { SONGS } from './songs.js'; import { Ramp } from './ramp.js';
 /** A clock that runs evenly. The clock of the sound card moves in steps as long as its stock (0.1 s here): six pictures the same, then a jump, so everything that follows the song would move ten times a second.
  * now: the time of this picture, heard: what the sound card says, both in seconds. The newest answer is the largest; the gap between the two clocks changes only slowly. */
 export function Even() { let gap = null, goal = 0, was = 0; return (now, heard) => { const o = heard - now, dt = Math.min(0.1, Math.max(0, now - was)); was = now; if (gap === null || Math.abs(o - goal) > 0.25) gap = goal = o; else { goal = Math.max(o, goal - dt * 0.003); gap += (goal - gap) * Math.min(1, dt * 4); } return now + gap; }; }
 export function Sound() {
-  let ctx, bus, beds, noise, song = null, level = null, reels = {}, turn = null, asked = 0, coming = 0, began = 0, tape = null; const even = Even(); const { max } = Math, hz = (m) => 440 * 2 ** ((m - 69) / 12), SCALE = [69, 71, 74, 76, 78, 81, 83, 86, 88, 90];
+  let ctx, bus, beds, noise, card = null, broken = false, song = null, level = null, reels = {}, turn = null, asked = 0, coming = 0, began = 0, tape = null; const even = Even(); const { max } = Math, hz = (m) => 440 * 2 ** ((m - 69) / 12), SCALE = [69, 71, 74, 76, 78, 81, 83, 86, 88, 90];
   const env = (v, long, attack = 0.004) => { const g = ctx.createGain(), s = ctx.currentTime; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(v, s + attack); g.gain.exponentialRampToValueAtTime(0.0001, s + long); g.connect(bus); return g; };
   const tone = (f, v, long, type = 'sine', to = f) => { const o = ctx.createOscillator(), s = ctx.currentTime; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + long); o.connect(env(v, long)); o.start(); o.stop(s + long + 0.05); };
   const hiss = (f, q, v, long, attack) => { const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(); n.buffer = noise; n.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; n.connect(b).connect(env(v, long, attack)); n.start(0, Math.random()); n.stop(ctx.currentTime + long + 0.05); };
@@ -20,6 +21,8 @@ export function Sound() {
   };
   const play = {
     chime: (x, v = 0.05) => { const f = hz(SCALE[Math.max(0, Math.min(9, Math.floor(x * 10)))]); tone(f, v, 1.4, 'triangle'); tone(f * 2, v * 0.3, 0.9); },
+    /** The card in the hand, with the same tune as on the links page. loose: how far it is turned, 0 to 1; 0: let go, its six notes lock into the next chord. */
+    chord: (loose) => { const t = ctx.currentTime; card ??= tune(ctx, bus); if (!broken) card.part(t); broken = loose > 0; if (broken) card.loose(t, loose, 0.3); else card.whole(t); },
     breath: () => { hiss(700, 0.6, 0.16, 1.3, 0.35); hiss(2600, 0.8, 0.03, 2.4, 0.6); },
     click: () => { hiss(1900, 2.5, 0.22, 0.045); tone(320, 0.07, 0.06, 'square', 180); },
     // things that fall or bump: clay rings, wood knocks, cloth thuds. v: how hard

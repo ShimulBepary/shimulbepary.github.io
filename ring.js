@@ -7,7 +7,7 @@ const gain = (c, v, ...to) => { const g = c.createGain(); g.gain.value = v; to.f
 /** One falling tone: the body of a drum or of a bass. */
 const fall = (c, t, from, to, quick, v, die, out) => { const o = c.createOscillator(), g = gain(c, 0, out); o.frequency.setValueAtTime(from, t); o.frequency.setTargetAtTime(to, t, quick); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.setTargetAtTime(0, t + 0.012, die); o.connect(g); o.start(t); o.stop(t + die * 8); };
 /** The card is a chord of six notes. Broken, every note drifts away on its own; whole, they lock into the next chord of a small tune. */
-function tune(c, out) {
+export function tune(c, out) {
   const CHORDS = [[73.4, 146.8, 174.6, 220, 261.6, 329.6, 440], [58.3, 116.5, 174.6, 220, 293.7, 349.2, 440], [87.3, 130.8, 174.6, 220, 261.6, 329.6, 392], [65.4, 130.8, 164.8, 196, 293.7, 329.6, 392]], TOP = [440, 587.3, 523.3, 659.3], DRIFT = [-700, 500, -400, 800, -900, 600];
   const far = hall(c, 0.55, out), amp = gain(c, 0, out, gain(c, 0.55, far)), one = low(c, 300, 0.9, amp), two = low(c, 300, 0.5, one), notes = CHORDS[0].slice(1).map((f, i) => [-7, 7].map((off, k) => { const o = c.createOscillator(), p = c.createStereoPanner(), g = gain(c, [0.10, 0.13, 0.15, 0.15, 0.13, 0.09][i], p); p.pan.value = (k ? 1 : -1) * 0.5; p.connect(two); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = off; o.connect(g); o.start(); return [o, off]; }));
   const bell = gain(c, 1, out, gain(c, 0.5, far)); let at = -1; const cut = (f, t, slow) => [one, two].forEach((n) => n.frequency.setTargetAtTime(f, t, slow)), clear = (t) => [amp.gain, one.frequency, two.frequency].forEach((p) => p.cancelScheduledValues(t));
