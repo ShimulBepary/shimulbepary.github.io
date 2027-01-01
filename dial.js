@@ -5,7 +5,7 @@ const { min, max, hypot, sin, cos, exp, PI } = Math, SIZE = 144, C = SIZE / 2, R
 const WALLS = [[ENTRY.x0, 0, L, 0, L, D, BALCONY.x0, D], [BALCONY.x1, D, R, D, R, 0, ENTRY.x1, 0], [0.4, D, 0.4, 4.7, 2.5, 4.7, 2.5, D]], DOORS = [[ENTRY.x0, 0, ENTRY.x1, 0], [BALCONY.x0, D, BALCONY.x1, D]], THINGS = [[DESK.x0, 0.08, DESK.x1, DESK.z1], [BED.x0, BED.z0, BED.x1, BED.z1], [SHELF.x - 0.15, SHELF.z0, R - 0.04, SHELF.z1]], KEYS = [['W', 'f', 0, -1], ['A', 'l', -1, 0], ['S', 'b', 0, 1], ['D', 'r', 1, 0]];
 /** el: holds a canvas and a line of text; onUse: the visitor took the dot. */
 export function Dial({ el, walk, calm, touch, onUse }) {
-  const c = el.querySelector('canvas'), g = c.getContext('2d'), text = el.querySelector('p'), knob = [0, 0], v = [0, 0], pull = [0, 0], known = { walk: 0, look: 0 }; let id = null, rest = 9, dpr = 0, shown = false, said = null, drawn = '';
+  const c = el.querySelector('canvas'), g = c.getContext('2d', { willReadFrequently: true }), text = el.querySelector('p'), knob = [0, 0], v = [0, 0], pull = [0, 0], known = { walk: 0, look: 0 }; let id = null, rest = 9, dpr = 0, shown = false, said = null, drawn = '';
   const lesson = () => known.walk < 0.7 ? (touch ? 'Pull the dot to walk' : 'Pull the dot, or hold W A S D') : known.look < 0.5 ? 'Drag the room to look around' : '';
   const wake = () => { rest = 0; }, at = (e) => { const b = c.getBoundingClientRect(), k = SIZE / b.width, x = (e.clientX - b.left) * k - C, y = (e.clientY - b.top) * k - C, l = max(1, hypot(x, y) / REACH); pull[0] = x / l; pull[1] = y / l; };
   const let_ = (e) => { if (e.pointerId !== id) return; id = null; pull[0] = pull[1] = 0; walk.push(0, 0); el.classList.remove('held'); };

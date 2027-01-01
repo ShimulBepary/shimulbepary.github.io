@@ -8,13 +8,13 @@ const W = ENTRY.x1 - ENTRY.x0, H = ENTRY.y1, Z = -0.128;
 
 export function Portal(calm) {
   const letters = new THREE.CanvasTexture(signs()); letters.flipY = false;
-  const uniforms = { letters: { value: letters }, time: { value: 0 }, eye: { value: new THREE.Vector3() }, k: { value: 0 }, rush: { value: 0 } }, mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ uniforms, vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 at; uniform float time, k, rush; uniform vec3 eye; ${NUMBERS}${WEIGHTS}
+  const uniforms = { letters: { value: letters }, time: { value: 0 }, eye: { value: new THREE.Vector3() }, k: { value: 0 }, rush: { value: 0 }, more_: { value: 0 } /* always 0, see textures.js */ }, mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ uniforms, vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 at; uniform float time, k, rush; uniform int more_; uniform vec3 eye; ${NUMBERS}${WEIGHTS}
     float frame(vec2 p, vec2 b, float r) { p = abs(p) - b + r; return length(max(p, 0.)) + min(max(p.x, p.y), 0.) - r; }
     mat2 turn(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
     void main() {
       vec2 mid = vec2(${((ENTRY.x0 + ENTRY.x1) / 2).toFixed(3)}, ${(H / 2).toFixed(3)}), half_ = vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}), p = at.xy - mid; vec3 d = normalize(at - eye); vec2 way = d.xy / max(.12, abs(d.z)); way *= min(1., 1.5 / length(way));
       vec3 blue = vec3(.42, .60, 1.), gold = vec3(1., .70, .34), c = vec3(0.);
-      float flow = time * .42 + rush * 5., step_ = .34; for (int i = 0; i < 15; i++) {      // frames, one behind the other, each turned a little further, like the layers of a cube
+      float flow = time * .42 + rush * 5., step_ = .34; for (int i = 0; i < 15 + more_; i++) {      // frames, one behind the other, each turned a little further, like the layers of a cube
         float n = float(i) + 1. - fract(flow), id = floor(flow) + float(i), z = n * step_, near = smoothstep(0., .5, n) * exp(-n * .19); vec2 q = p + way * z; float slow = floor(time * .22 + id * .137), part = fract(time * .22 + id * .137), a = .10 * n + 1.5708 * (slow + smoothstep(.62, 1., part)); q = turn(a * step(.5, n)) * q / mix(half_, vec2(.40), smoothstep(0., 2.2, n));
         float e = abs(frame(q, vec2(.96), .16)), line = .012 / (e + .010) - .05; vec3 col = mix(blue, gold, smoothstep(2., 11., n)); c += col * max(0., line) * near * .42; c += col * exp(-e * 9.) * near * .10;
         vec2 g = floor((q + 9.) * 7.); float dust = hash(vec3(g, id)); vec2 f = fract((q + 9.) * 7.) - .5; c += mix(vec3(1.), gold, dust) * step(.93, dust) * (1. - smoothstep(.02, .16, length(f))) * near * .9;

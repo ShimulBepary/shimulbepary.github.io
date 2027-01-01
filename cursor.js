@@ -6,7 +6,7 @@ const none = { on: false, say() {}, value() {}, burst() {} };
 
 function Cursor() {
   const root = document.createElement('div'), left = document.createElement('i'), right = document.createElement('i'), text = document.createElement('b'), bits = []; root.id = 'cursor'; root.setAttribute('aria-hidden', 'true'); right.className = 'r'; root.append(left, right, text); for (let i = 0; i < POOL; i++) { const s = document.createElement('span'); bits.push(s); root.append(s); } document.body.append(root); document.documentElement.classList.add('cur');
-  const ruler = document.createElement('canvas').getContext('2d'); let x = -99, y = -99, seen = false, down = false, hug = null, label = '', number = '', lit = 0, shown = '', since = 0, bit = 0, gone = 0, run = 0, last = 0, still = 0, wide = 0, rx = 0, ry = 0;
+  const ruler = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); let x = -99, y = -99, seen = false, down = false, hug = null, label = '', number = '', lit = 0, shown = '', since = 0, bit = 0, gone = 0, run = 0, last = 0, still = 0, wide = 0, rx = 0, ry = 0;
   // left, right, top and bottom of the brackets, each on its own spring
   const s = { l: [0, 0], r: [0, 0], t: [0, 0], b: [0, 0] }, spring = (q, to, k, c, dt) => { if (calm) { q[0] = to; q[1] = 0; return; } for (let n = max(1, Math.ceil(dt / 0.008)), h = dt / n; n--;) { q[1] += ((to - q[0]) * k - q[1] * c) * h; q[0] += q[1] * h; } };
   /** A digit that comes off: thrown at vx, vy in pixels per second, then it falls. */

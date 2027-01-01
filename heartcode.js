@@ -25,7 +25,7 @@ function ink(c, turn, red) {
 }
 /** The face in the middle: a ring of fire and the question mark. */
 function face(c, turn) { c.save(); c.rotate(-turn); c.lineWidth = 0.2; c.strokeStyle = '#ff8a4c'; c.shadowColor = '#ff6a3c'; c.shadowBlur = 0.7 * K; c.beginPath(); c.arc(0, 0, FACE - 0.36, 0, 7); c.stroke(); c.shadowColor = '#ffb98a'; c.fillStyle = '#fff6ea'; c.font = '800 4.1px "JetBrains Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, 0.22); c.restore(); }
-const sheet = () => { const s = Object.assign(document.createElement('canvas'), { width: FIELD * K, height: FIELD * K }), c = s.getContext('2d'); c.setTransform(K, 0, 0, K, S * K, S * K); return [s, c]; };
+const sheet = () => { const s = Object.assign(document.createElement('canvas'), { width: FIELD * K, height: FIELD * K }), c = s.getContext('2d', { willReadFrequently: true }); c.setTransform(K, 0, 0, K, S * K, S * K); return [s, c]; };
 const made = {};
 /** The finished drawing in two layers, as canvases: light (with holes where it is dark) and dark. */
 export function drawing(turn = PI / 4) {

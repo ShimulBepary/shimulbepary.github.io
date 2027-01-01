@@ -1,10 +1,10 @@
 // Materials painted by the graphics card when the page opens: oak boards, walnut, wall paint, linen, wool, used plastic, brushed metal. No picture files.
 import * as THREE from 'three';
 const common = `
-varying vec2 v; uniform int pass_; uniform vec2 metres;
+varying vec2 v; uniform int looks_, five_; /* as numbers from outside: a loop with a fixed end gets written out in full by the graphics driver, and one pattern took a second of a first visit */ uniform vec2 metres;
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n(vec2 p, vec2 e) { vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(mod(i, e)), h(mod(i + vec2(1, 0), e)), f.x), mix(h(mod(i + vec2(0, 1), e)), h(mod(i + 1., e)), f.x), f.y); }
-float fbm(vec2 p, vec2 e) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p, e); p *= 2.; e *= 2.; a *= .5; } return s / .97; }
+float fbm(vec2 p, vec2 e) { float s = 0., a = .5; for (int i = 0; i < five_; i++) { s += a * n(p, e); p *= 2.; e *= 2.; a *= .5; } return s / .97; }
 `;
 const KINDS = {
   // fourteen boards, each one different; c colour, t height in millimetres, r roughness
@@ -29,12 +29,14 @@ const KINDS = {
 export async function Surfaces(renderer, small, list, breathe) {
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), plane = new THREE.PlaneGeometry(2, 2), aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const all = list.map(([kind, size, metres]) => {
-    if (small) size /= 2; const quad = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { pass_: { value: 0 }, metres: { value: new THREE.Vector2(...metres) } }, depthTest: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: common + KINDS[kind] + `
-      void main() { vec3 c, q; float t, r, a, b, s; surf(v, c, t, r); if (pass_ == 0) { gl_FragColor = vec4(sqrt(clamp(c, 0., 1.)), 1.); return; }
-        vec2 e = vec2(1. / ${size.toFixed(1)}, 0.); surf(fract(v + e), q, a, s); surf(fract(v + e.yx), q, b, s); vec3 k = normalize(vec3((t - a) * .001 / (e.x * metres.x), (t - b) * .001 / (e.x * metres.y), 1.)); gl_FragColor = vec4(k * .5 + .5, r); }` })); quad.frustumCulled = false; scene.add(quad); return { kind, size, metres, quad }; });
+    if (small) size /= 2; const quad = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { looks_: { value: 1 }, five_: { value: 5 }, metres: { value: new THREE.Vector2(...metres) } }, depthTest: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: common + KINDS[kind] + `
+      void main() { vec3 c, q; float t, r, a, b, s, z; vec2 e = vec2(1. / ${size.toFixed(1)}, 0.);
+        for (int i = 0; i < looks_; i++) { surf(i == 0 ? v : fract(v + (i == 1 ? e : e.yx)), q, z, s); if (i == 0) { c = q; t = z; r = s; } else if (i == 1) a = z; else b = z; }
+        if (looks_ == 1) { gl_FragColor = vec4(sqrt(clamp(c, 0., 1.)), 1.); return; }
+        vec3 k = normalize(vec3((t - a) * .001 / (e.x * metres.x), (t - b) * .001 / (e.x * metres.y), 1.)); gl_FragColor = vec4(k * .5 + .5, r); }` })); quad.frustumCulled = false; scene.add(quad); return { kind, size, metres, quad }; });
   const first = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); renderer.setRenderTarget(first); await renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); first.dispose(); const made = {};
   for (const { kind, size, metres, quad } of all) { await breathe(); const m = quad.material, out = []; for (const o of all) o.quad.visible = o.quad === quad;
-    for (const p of [0, 1]) { const rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso }); m.uniforms.pass_.value = p; renderer.setRenderTarget(rt); renderer.render(scene, cam); rt.texture.repeat.set(1 / metres[0], 1 / metres[1]); out.push(rt.texture); }
+    for (const p of [0, 1]) { const rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso }); m.uniforms.looks_.value = p ? 3 : 1; renderer.setRenderTarget(rt); renderer.render(scene, cam); rt.texture.repeat.set(1 / metres[0], 1 / metres[1]); out.push(rt.texture); }
     renderer.setRenderTarget(null); m.dispose(); made[kind] = { map: out[0], normalMap: out[1] };
   }
   return made;
