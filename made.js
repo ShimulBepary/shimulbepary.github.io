@@ -3,17 +3,17 @@
 import * as THREE from 'three';
 import { unpack } from './unpack.js';
 import { henley, trousers, socks } from './wear.js';
-const CODE = new URL('wear.js', import.meta.url), FILE = new URL('assets/made.bin?v=2', import.meta.url), KINDS = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array };
-const text = fetch(CODE).then((r) => r.text()).then((t) => new TextEncoder().encode(t.replaceAll('\r', ''))), file = unpack(FILE); text.catch(() => {}); file.catch(() => {});
+const CODE = new URL('wear.js', import.meta.url), FILE = new URL('assets/made.bin?v=2', import.meta.url), own = globalThis.location?.hostname === 'localhost' /* only whoever works on the page has to be told that the file is too old; a phone needs a quarter of a second for it */;
+const text = () => fetch(CODE).then((r) => r.text()).then((t) => new TextEncoder().encode(t.replaceAll('\r', ''))), file = unpack(FILE, 'clothes'); file.catch(() => {});
 /** A number for what the clothes are made of: the words of wear.js and the points of the sweater and the jeans. */
-async function check(geo) { let h = 2166136261; const eat = (a) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); }; eat(await text); for (const g of [geo.sweater, geo.jeans]) { eat(new Uint32Array(g.attributes.position.array.buffer)); eat(g.index.array); } return h >>> 0; }
+async function check(geo) { let h = 2166136261; const eat = (a) => { for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); }; eat(await text()); for (const g of [geo.sweater, geo.jeans]) { eat(new Uint32Array(g.attributes.position.array.buffer)); eat(g.index.array); } return h >>> 0; }
 /** The finished clothes: what is new, and what changed on the two sculpted shapes. */
 export function sew(geo, id) { const { trim, buttons, chest, mean } = henley(geo.sweater, geo.jeans); return { trim, buttons, chest, sock: (trousers(geo.jeans), socks(id)), mean }; }
 const WHOLE = ['trim', 'buttons', 'chest', 'sock'], CHANGED = { sweater: ['position', 'normal'], jeans: ['position', 'normal'] };
 /** Dresses the shapes of me.bin. id: the bones by name. */
 export async function clothes(geo, id) {
-  try { const b = await file, n = new DataView(b).getUint32(0, true), { made, mean, list } = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); if (made !== await check(geo)) throw new Error('it is older than the clothes');
-    const out = Object.fromEntries(WHOLE.map((k) => [k, new THREE.BufferGeometry()])), all = { ...out, sweater: geo.sweater, jeans: geo.jeans }; for (const [part, name, kind, size, norm, at, long, lo, step] of list) { let a = new KINDS[kind](b, 4 + n + at, long); if (name === 'index') { const d = new Uint32Array(long); for (let i = 0, v = 0; i < long; i++) d[i] = v = (v + a[i]) & 65535; a = d; } else if (step) a = Float32Array.from(a, (v) => lo + v * step); const g = all[part], q = new THREE.BufferAttribute(a, size, norm); if (name === 'index') g.setIndex(q); else if (name.startsWith('morph ')) g.morphAttributes[name.slice(6)] = [q]; else g.setAttribute(name, q); } return { ...out, mean };
+  try { const { made, mean, list } = await file; if (own && made !== await check(geo)) throw new Error('it is older than the clothes');
+    const out = Object.fromEntries(WHOLE.map((k) => [k, new THREE.BufferGeometry()])), all = { ...out, sweater: geo.sweater, jeans: geo.jeans }; for (const [part, name, a, size, norm] of list) { const g = all[part], q = new THREE.BufferAttribute(a, size, norm); if (name === 'index') g.setIndex(q); else if (name.startsWith('morph ')) g.morphAttributes[name.slice(6)] = [q]; else g.setAttribute(name, q); } return { ...out, mean };
   } catch (e) { console.warn(`assets/made.bin is not used (${e.message}): run node tools/ahead.mjs`); return sew(geo, id); }
 }
 /** For tools/ahead.mjs: the file, not packed yet. */

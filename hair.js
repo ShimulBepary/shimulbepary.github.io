@@ -1,17 +1,11 @@
 // Real hair: thousands of single hairs. The sculpt gives about fifteen hundred combed guides in small bunches; every hair grows between
 // three guides of its bunch. Light runs along a hair as it does in life: a white gleam, a warmer one behind it, and a glow from behind.
 import * as THREE from 'three';
-const P = 18, ROW = 113;      // points per hair, hairs per texture row
+const P = 18, ROW = 113;      // points per hair, hairs per texture row: the same numbers as in unpack.js
 
-/** raw: { points: Float32Array (guides * 18 * 3), bunch: Uint16Array (one number per guide) }. Lights: up to nine, set with light(). */
+/** raw: { data }, the points of all hairs as unpack.js combs them, for exactly this count. Lights: up to nine, set with light(). */
 export function Hair(raw, count, calm) {
-  const W = ROW * P, H = Math.ceil(count / ROW), data = (() => { let s = 23; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, bunches = new Map(); raw.bunch.forEach((b, i) => { if (!bunches.has(b)) bunches.set(b, []); bunches.get(b).push(i); }); const list = [...bunches.values()], pick = list.flatMap((l, i) => Array(l.length).fill(i));
-  const data = new Float32Array(W * H * 4), R = raw.points, MID = [0, 3.4, -1.2], BIG = [7.4, 8.2, 9];
-  for (let h = 0; h < count; h++) {
-    const l = list[pick[Math.floor(rnd() * pick.length)]], [a, b, c] = [0, 0, 0].map(() => l[Math.floor(rnd() * l.length)]), loose = h >= count * 0.965, end = loose ? 1 : 0.80 + 0.2 * rnd() ** 0.5; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v, off = [0, 0, 0].map(() => (rnd() - 0.5) * (loose ? 1.5 : 0.36)), f = [0, 0, 0].map(() => rnd() * 6.28), wild = loose ? 0.42 : 0.05;
-    for (let i = 0; i < P; i++) { const t = i / (P - 1), q = t * end, o = ((Math.floor(h / ROW) * W) + (h % ROW) * P + i) * 4, near = loose ? 0.4 + t : 1 - 0.72 * t, x_ = Math.min(0.99999, q) * (P - 1), j = Math.floor(x_), m = x_ - j, A = (a * P + j) * 3, B = (b * P + j) * 3, C = (c * P + j) * 3; let r = 0; for (let k = 0; k < 3; k++) { const x = (R[A + k] + (R[A + 3 + k] - R[A + k]) * m) * u + (R[B + k] + (R[B + 3 + k] - R[B + k]) * m) * v + (R[C + k] + (R[C + 3 + k] - R[C + k]) * m) * w + off[k] * near + Math.sin(q * 6 + f[k]) * wild * t, e = (x - MID[k]) / BIG[k]; data[o + k] = x; r += e * e; } data[o + 3] = Math.max(0, Math.sqrt(r) - 1) * 8.2; }      // the fourth number: how far out it lies
-  }
-  return data; })();
+  const W = ROW * P, H = Math.ceil(count / ROW), data = raw.data;
   const map = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType); map.needsUpdate = true;
   const g = new THREE.InstancedBufferGeometry(), p = [], idx = []; const parts = [1, 2, 3].map((s) => { const start = idx.length; for (let i = 0; i < P - 1; i += s) { const j = Math.min(P - 1, i + s); idx.push(i * 2, i * 2 + 1, j * 2, i * 2 + 1, j * 2 + 1, j * 2); } return [start, idx.length - start]; }); /* the same hair with every point, every second, every third */ for (let i = 0; i < P; i++) p.push(i, -1, 0, i, 1, 0); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.setDrawRange(...parts[0]); g.instanceCount = count;
   const uniforms = { map: { value: map }, res: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, sway: { value: new THREE.Vector3() }, lampAt: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, lamp: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) } };

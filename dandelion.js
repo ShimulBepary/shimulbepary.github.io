@@ -83,7 +83,8 @@ const TAKES = [1.3, 2.2, 1.5, 1.5, 1.8, 2.7], REST = 2.6, RINGS = 14, DRY = new 
 const SPROUT = 0.065, tall = (l, h) => SPROUT / h * ss(0.1, 1, l) + (0.48 - SPROUT / h) * ss(1, 2.1, l) + 0.29 * ss(2, 3.1, l) + 0.08 * ss(3, 4, l) + 0.15 * ss(4, 5, l);      // a real one grows longer once more after the flower
 
 /** hear: told when a seed lands, a sprout comes up, a flower and a clock open. */
-export function Dandelion(dot, real, probe, calm, hear = () => {}) {
+/** breathe: a break between two plants, so that the picture goes on. */
+export async function Dandelion(dot, real, probe, calm, hear = () => {}, breathe) {
   let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647, group = new THREE.Group(), head = new THREE.Object3D(); head.position.set(0.02, 0.5, -0.09); group.add(head);      // head: where the light of the flowers comes from
 
   // ---- springs: one for every stem, rosette and tuft
@@ -115,13 +116,13 @@ export function Dandelion(dot, real, probe, calm, hear = () => {}) {
     return o;
   };
 
-  const plants = PLANTS.map((p, i) => {
+  const plants = []; for (const [i, p] of PLANTS.entries()) { await breathe?.();
     const b = bender(p.x, p.z, p.h, stiff(p.h), 0.11, [0.5, 0.75, 1], 0.05), f = p.f ?? 0.85 + 0.55 * p.s, L = p.at ?? 6;
-    return dress({ kind: 0, petal: { full: 1, long: 1, wide: 0.0062, curl: 0.22, up: 0 }, leaf: { long: 1, up: 0 }, wave: 0.008, curl: 5, bias: i, tilt: 0, ...p, i, b, foot: bender(p.x, p.z, 0.1, 13 + rnd() * 3, 0.22, [1], 0.09), f, next: null, L, goal: L, dead: -1, go: 0, fresh: 0, pace: 0.92 + rnd() * 0.16, rush: 0, hold: 0, until: 0, shutV: L === 4 ? 0 : 1, shutW: 0, lean: new THREE.Vector2(...p.lean), fall: topple(p.x, p.h), thick: thick(p.s), c: Array.from({ length: RINGS + 1 }, () => V()), n: Array.from({ length: RINGS + 1 }, () => V()), e: Array.from({ length: RINGS + 1 }, () => V()), q: Q(), at: V() });
-  });
+    plants.push(dress({ kind: 0, petal: { full: 1, long: 1, wide: 0.0062, curl: 0.22, up: 0 }, leaf: { long: 1, up: 0 }, wave: 0.008, curl: 5, bias: i, tilt: 0, ...p, i, b, foot: bender(p.x, p.z, 0.1, 13 + rnd() * 3, 0.22, [1], 0.09), f, next: null, L, goal: L, dead: -1, go: 0, fresh: 0, pace: 0.92 + rnd() * 0.16, rush: 0, hold: 0, until: 0, shutV: L === 4 ? 0 : 1, shutW: 0, lean: new THREE.Vector2(...p.lean), fall: topple(p.x, p.h), thick: thick(p.s), c: Array.from({ length: RINGS + 1 }, () => V()), n: Array.from({ length: RINGS + 1 }, () => V()), e: Array.from({ length: RINGS + 1 }, () => V()), q: Q(), at: V() }));
+  }
   bends.sort((a, b) => plants.some((p) => p.foot === a) - plants.some((p) => p.foot === b));      // the stems first: touchAll counts on it
   // grass between them
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 24; i++) { if (i % 6 === 0) await breathe?.();
     const x = -0.9 + i * 0.061 + (rnd() - 0.5) * 0.03, z = (rnd() - 0.5) * 0.12, h = 0.06 + rnd() * 0.09, b = bender(x, z, h, 12 + rnd() * 6, 0.14, [1], 0.045), color = [0x44603a, 0x55703d, 0x35502f][i % 3];
     for (let k = 0; k < 12; k++) { const l = h * (0.6 + rnd() * 0.8); blades.push(add(placed(strip(l, 0.0065, -0.22), [x + (rnd() - 0.5) * 0.04, 0, z + (rnd() - 0.5) * 0.035], rnd() * 6.3, 1.5 - rnd() * 0.55), color, { b })); }
   }

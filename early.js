@@ -6,8 +6,8 @@ const canvas = document.querySelector('#room'), small = matchMedia('(pointer: co
 export const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
 /** How many programs were there in time, how many three.js had to order itself, and how many nobody has asked for. */ export const counted = { fits: 0, own: 0, left: 0 };
 /** text of a program -> the program, null: three.js has ordered it itself */ const there = new Map(), /** what is kept but not written yet */ kept = new Map(), /** three.js has asked for it, and it is not written yet */ asked = new Map(), real = new WeakMap(), text = new WeakMap(), parts = new WeakMap(), named = new WeakMap();
-/** The room has its programs: what still waits is written now, what nobody asked for goes, and from here on three.js writes its programs itself. */
-let now, done = false; export const enough = () => { done = true; for (const p of [...asked.keys()]) now(p); kept.clear(); for (const p of there.values()) if (p) { gl.deleteProgram(p); counted.left++; } there.clear(); };
+/** The room has its programs: what still waits is written now, what nobody asked for goes, and from here on three.js writes its programs itself. Those of the kitty stay until she is there (all). */
+let now, done = false; const hers = new Set(); export const enough = (all) => { done = true; for (const p of [...asked.keys()]) now(p); for (const k of [...kept.keys()]) if (all || !hers.has(k)) kept.delete(k); for (const [k, p] of [...there]) if (all || !hers.has(k)) { if (p) { gl.deleteProgram(p); counted.left++; } there.delete(k); } };
 if (gl && !small) {
   const own = {}; for (const n of ['createProgram', 'shaderSource', 'compileShader', 'attachShader', 'bindAttribLocation', 'linkProgram', 'createShader', 'deleteShader']) own[n] = gl[n].bind(gl);
   const write = (vert, frag, names) => { const p = own.createProgram(), made = [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]].map(([kind, t]) => { const s = own.createShader(kind); own.shaderSource(s, t); own.compileShader(s); own.attachShader(p, s); return s; }); for (const [i, n] of names) own.bindAttribLocation(p, i, n); own.linkProgram(p); made.forEach(own.deleteShader); return p; };
@@ -17,13 +17,13 @@ if (gl && !small) {
   now = (p) => { const key = asked.get(p); asked.delete(p); real.set(p, write(...key.split('\0'), kept.get(key))); kept.delete(key); return real.get(p); };
   for (const n of ['useProgram', 'deleteProgram', 'isProgram', 'validateProgram', 'getProgramParameter', 'getProgramInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getAttribLocation', 'getUniformLocation', 'getUniform', 'getUniformIndices', 'getActiveUniforms', 'getUniformBlockIndex', 'getActiveUniformBlockName', 'getActiveUniformBlockParameter', 'uniformBlockBinding', 'getAttachedShaders', 'getFragDataLocation']) { const was = gl[n].bind(gl); gl[n] = (p, ...more) => { if (asked.has(p)) { if (more[0] === 0x91B1 /* is it done? */) return false; now(p); } return was(p && (real.get(p) ?? p), ...more); }; }
   (async () => {
-    if (!gl.getExtension('KHR_parallel_shader_compile')) return; /* then every program would stop the page */ const r = await fetch(new URL('assets/programs.bin?v=1', import.meta.url)); if (!r.ok) throw new Error(r.status);
+    if (!gl.getExtension('KHR_parallel_shader_compile')) return; /* then every program would stop the page */ const r = await fetch(new URL('assets/programs.bin?v=2', import.meta.url)); if (!r.ok) throw new Error(r.status);
     const { lines, texts, programs } = JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()), whole = (i) => { const out = [], t = texts[i]; for (let k = 0; k < t.length; k += 2) for (let j = 0; j < t[k + 1]; j++) out.push(lines[t[k] + j]); return out.join('\n'); };
     for (const n of ['EXT_color_buffer_float', 'OES_texture_float_linear', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance']) gl.getExtension(n);
     // the cube of the opening comes first: until it stands, only two programs at a time are written beside it, afterwards twelve
     let busy = [], since = performance.now(); const crowded = () => (busy = busy.filter((p) => !gl.getProgramParameter(p, 0x91B1 /* done */))).length >= (!performance.getEntriesByName('cube').length && document.body.classList.contains('opening') ? 2 : 12);
     const pause = async () => { if (performance.now() - since > 8) { await new Promise((go) => setTimeout(go)); since = performance.now(); } };
-    for (const [v, f, names] of programs) { if (done) return; const key = `${whole(v)}\0${whole(f)}`; if (!there.has(key)) kept.set(key, names); await pause(); }
+    for (const [v, f, names, cat] of programs) { if (done) return; const key = `${whole(v)}\0${whole(f)}`; if (cat) hers.add(key); if (!there.has(key)) kept.set(key, names); await pause(); }
     for (const key of [...kept.keys()]) { while (kept.size && crowded()) await new Promise((go) => setTimeout(go, 20)); if (!kept.has(key)) continue; const who = [...asked].find(([, k]) => k === key)?.[0]; if (who) busy.push(now(who)); else { const p = write(...key.split('\0'), kept.get(key)); kept.delete(key); there.set(key, p); busy.push(p); } await pause(); }
-  })().catch((e) => { console.warn(`assets/programs.bin is not used (${e.message})`); enough(); });
+  })().catch((e) => { console.warn(`assets/programs.bin is not used (${e.message})`); enough(true); });
 }

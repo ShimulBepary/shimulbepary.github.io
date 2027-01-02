@@ -1,17 +1,13 @@
 // What is the same for every visitor and slow to work out: the shapes of the furniture, the glasses, the nails, the flower, the letters. tools/ahead.mjs does it once and packs it into assets/kept.bin;
 // a phone only unpacks it. keep(name, make) gives what is in the file, or works it out when the file does not have it. tools/kept.test.mjs tells when the file is older than the code it was made from.
 import * as THREE from 'three';
-const KINDS = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, f32: Float32Array }, fresh = globalThis.location?.search.includes('fresh'); let store = null, data = null;
+import { unpack } from './unpack.js';
+const KINDS = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, f32: Float32Array }, fresh = globalThis.location?.search.includes('fresh'); let store = null;
 /** Has to be over before the first keep(). */
-export const ready = fresh ? Promise.resolve() : fetch(new URL('assets/kept.bin', import.meta.url)).then(async (r) => { if (!r.ok) throw new Error(r.status); const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true); store = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); data = new Uint8Array(b, 4 + n); }).catch((e) => console.warn(`assets/kept.bin is not used (${e.message}): run node tools/ahead.mjs kept`));
-/** Fractions are kept in 65535 steps between the smallest and the biggest; whole numbers as they are. Every number is the difference to the one before, low bytes first, then the high ones: that packs well. */
-function numbers({ kind, n, size, at, lo, step, plain }) {
-  if (plain) return new KINDS[kind](data.slice(at, at + n * KINDS[kind].BYTES_PER_ELEMENT).buffer); const out = new KINDS[kind](n), last = new Uint16Array(size), hi = at + n;
-  if (lo) for (let i = 0, k = 0; i < n; i++) { last[k] += data[at + i] | data[hi + i] << 8; out[i] = lo[k] + last[k] * step[k]; if (++k === size) k = 0; } else for (let i = 0, k = 0; i < n; i++) { last[k] += data[at + i] | data[hi + i] << 8; out[i] = last[k]; if (++k === size) k = 0; } return out;
-}
+export const ready = fresh ? Promise.resolve() : unpack(new URL('assets/kept.bin', import.meta.url), 'kept').then((v) => { store = v; }).catch((e) => console.warn(`assets/kept.bin is not used (${e.message}): run node tools/ahead.mjs kept`));
 function open(v) {
-  if (!v || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(open); if (v.kind_) return numbers(v.kind_); if (v.matrix_) return new THREE.Matrix4().fromArray(v.matrix_);
-  if (v.shape_) { const g = new THREE.BufferGeometry(); for (const [name, size, norm, a] of v.shape_) { const q = new THREE.BufferAttribute(numbers(a), size, norm); if (name === 'index') g.setIndex(q); else g.setAttribute(name, q); } return g; }
+  if (!v || typeof v !== 'object' || ArrayBuffer.isView(v)) return v; if (Array.isArray(v)) return v.map(open); if (v.matrix_) return new THREE.Matrix4().fromArray(v.matrix_);
+  if (v.shape_) { const g = new THREE.BufferGeometry(); for (const [name, size, norm, a] of v.shape_) { const q = new THREE.BufferAttribute(a, size, norm); if (name === 'index') g.setIndex(q); else g.setAttribute(name, q); } return g; }
   const out = {}; for (const k in v) out[k] = open(v[k]); return out;
 }
 export const has = (name) => !!store && name in store;
